@@ -1,6 +1,12 @@
 import * as utils from '../../../utils'
 import type { IZodSet, IZodType, ZodSetDef, ParseInput, ParseReturnType, SyncParseReturnType } from '../../typings'
-import { ParseInputLazyPath, ZodBaseTypeImpl, addIssueToContext } from '../basetype'
+import {
+  ParseInputLazyPath,
+  ZodBaseTypeImpl,
+  addIssueToContext,
+  shouldStopParsing,
+  parseChildrenInTurn,
+} from '../basetype'
 
 export class ZodSetImpl<Value extends IZodType = IZodType>
   extends ZodBaseTypeImpl<Set<Value['_output']>, ZodSetDef<Value>, Set<Value['_input']>>
@@ -78,9 +84,23 @@ export class ZodSetImpl<Value extends IZodType = IZodType>
       return { status: status.value, value: parsedSet }
     }
 
-    const elements = [...(ctx.data as Set<unknown>).values()].map((item, i) =>
-      valueType._parse(new ParseInputLazyPath(ctx, item, ctx.path, i))
-    )
+    if (ctx.common.async && ctx.common.stopAtFirstIssue) {
+      return parseChildrenInTurn({
+        ctx,
+        items: ctx.data as Set<unknown>,
+        parseItem: ({ item, index }) => valueType._parse(new ParseInputLazyPath(ctx, item, ctx.path, index)),
+        mergeResults: finalizeSet,
+      })
+    }
+
+    const elements: ParseReturnType[] = []
+    for (const item of ctx.data as Set<unknown>) {
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
+
+      elements.push(valueType._parse(new ParseInputLazyPath(ctx, item, ctx.path, elements.length)))
+    }
 
     if (ctx.common.async) {
       return Promise.all(elements).then((elements) => finalizeSet(elements))

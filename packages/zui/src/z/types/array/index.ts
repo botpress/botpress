@@ -8,8 +8,16 @@ import type {
   ZodArrayDef,
   ParseInput,
   ParseReturnType,
+  SyncParseReturnType,
 } from '../../typings'
-import { ParseInputLazyPath, ZodBaseTypeImpl, addIssueToContext, ParseStatus } from '../basetype'
+import {
+  ParseInputLazyPath,
+  ZodBaseTypeImpl,
+  addIssueToContext,
+  shouldStopParsing,
+  parseChildrenInTurn,
+  ParseStatus,
+} from '../basetype'
 
 export class ZodArrayImpl<T extends IZodType = IZodType, Cardinality extends ArrayCardinality = 'many'>
   extends ZodBaseTypeImpl<
@@ -115,21 +123,30 @@ export class ZodArrayImpl<T extends IZodType = IZodType, Cardinality extends Arr
       }
     }
 
-    if (ctx.common.async) {
-      return Promise.all(
-        [...ctx.data].map((item, i) => {
-          return def.type._parseAsync(new ParseInputLazyPath(ctx, item, ctx.path, i))
-        })
-      ).then((result) => {
-        return ParseStatus.mergeArray(status, result)
+    if (ctx.common.async && ctx.common.stopAtFirstIssue) {
+      return parseChildrenInTurn({
+        ctx,
+        items: ctx.data as unknown[],
+        parseItem: ({ item, index }) => def.type._parseAsync(new ParseInputLazyPath(ctx, item, ctx.path, index)),
+        mergeResults: (results) => ParseStatus.mergeArray(status, results),
       })
     }
 
-    const result = [...ctx.data].map((item, i) => {
-      return def.type._parseSync(new ParseInputLazyPath(ctx, item, ctx.path, i))
-    })
+    const elementResults: ParseReturnType[] = []
+    for (let i = 0; i < ctx.data.length; i++) {
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
 
-    return ParseStatus.mergeArray(status, result)
+      const elementInput = new ParseInputLazyPath(ctx, ctx.data[i], ctx.path, i)
+      elementResults.push(ctx.common.async ? def.type._parseAsync(elementInput) : def.type._parseSync(elementInput))
+    }
+
+    if (ctx.common.async) {
+      return Promise.all(elementResults).then((result) => ParseStatus.mergeArray(status, result))
+    }
+
+    return ParseStatus.mergeArray(status, elementResults as SyncParseReturnType[])
   }
 
   get element() {

@@ -87,7 +87,7 @@ export class ZodFunctionImpl<Args extends IZodTuple<any, any> = IZodTuple, Retur
       })
     }
 
-    const params = { errorMap: ctx.common.contextualErrorMap }
+    const params = { errorMap: ctx.common.contextualErrorMap, stopAtFirstIssue: ctx.common.stopAtFirstIssue }
     const fn = ctx.data
 
     const me = this

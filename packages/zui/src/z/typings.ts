@@ -306,6 +306,7 @@ export type ParseContext = {
     issues: ZodIssue[]
     contextualErrorMap?: ZodErrorMap
     async: boolean
+    stopAtFirstIssue: boolean
   }
   schemaErrorMap?: ZodErrorMap
   parsedType: ZodParsedType
@@ -390,6 +391,17 @@ export type ParseParams = {
   path: (string | number)[]
   errorMap: ZodErrorMap
   async: boolean
+  /**
+   * Stops the parse at the first issue, so a failed parse reports one issue
+   * instead of one per invalid value. A union option and a `.catch()` collect
+   * their issues apart from the rest of the parse, so an option that fails
+   * does not stop the union from trying the next one. Valid input gives the
+   * same result as without this option. An asynchronous parse checks the
+   * values of an array, object, record, map, set or tuple one after another,
+   * so no check starts after the first issue, and each asynchronous check
+   * waits for the previous one.
+   */
+  stopAtFirstIssue: boolean
 }
 
 /**

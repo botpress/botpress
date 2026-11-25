@@ -47,6 +47,7 @@ export class ZodPromiseImpl<T extends IZodType = IZodType>
         return this._def.type.parseAsync(data, {
           path: ctx.path,
           errorMap: ctx.common.contextualErrorMap,
+          stopAtFirstIssue: ctx.common.stopAtFirstIssue,
         })
       }),
     }

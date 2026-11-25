@@ -8,7 +8,15 @@ import type {
   ParseInput,
   ParseReturnType,
 } from '../../typings'
-import { ParseInputLazyPath, ZodBaseTypeImpl, addIssueToContext, ParseStatus, type MergeObjectPair } from '../basetype'
+import {
+  ParseInputLazyPath,
+  ZodBaseTypeImpl,
+  addIssueToContext,
+  shouldStopParsing,
+  parseChildrenInTurn,
+  ParseStatus,
+  type MergeObjectPair,
+} from '../basetype'
 
 export class ZodRecordImpl<Key extends KeySchema = KeySchema, Value extends IZodType = IZodType>
   extends ZodBaseTypeImpl<
@@ -61,15 +69,37 @@ export class ZodRecordImpl<Key extends KeySchema = KeySchema, Value extends IZod
       return { status: 'aborted' }
     }
 
+    const keyType = this._def.keyType
+    const valueType = this._def.valueType
+
+    if (ctx.common.async && ctx.common.stopAtFirstIssue) {
+      const keys: string[] = []
+      for (const key in ctx.data) {
+        keys.push(key)
+      }
+
+      return parseChildrenInTurn({
+        ctx,
+        items: keys,
+        parseItem: ({ item: key }) =>
+          Promise.all([
+            keyType._parse(new ParseInputLazyPath(ctx, key, ctx.path, key)),
+            valueType._parse(new ParseInputLazyPath(ctx, ctx.data[key], ctx.path, key)),
+          ]).then(([keyResult, valueResult]) => ({ key: keyResult, value: valueResult })),
+        mergeResults: (entries) => ParseStatus.mergeObjectSync(status, entries),
+      })
+    }
+
     const pairs: {
       key: ParseReturnType
       value: ParseReturnType
     }[] = []
 
-    const keyType = this._def.keyType
-    const valueType = this._def.valueType
-
     for (const key in ctx.data) {
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
+
       pairs.push({
         key: keyType._parse(new ParseInputLazyPath(ctx, key, ctx.path, key)),
         value: valueType._parse(new ParseInputLazyPath(ctx, ctx.data[key], ctx.path, key)),
