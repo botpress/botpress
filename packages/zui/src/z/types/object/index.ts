@@ -111,18 +111,17 @@ export class ZodObjectImpl<T extends ZodRawShape = ZodRawShape, UnknownKeys exte
       const unknownKeys = this._def.unknownKeys
       const catchall = is.zuiType(unknownKeys) ? unknownKeys : null
 
+      const shapeEntries = shapeKeys.map((key) => ({ key, valueSchema: shape[key]! }))
+      const catchallEntries = catchall ? extraKeys.map((key) => ({ key, valueSchema: catchall })) : []
+
       return parseChildrenInTurn({
         ctx,
-        items: catchall ? [...shapeKeys, ...extraKeys] : shapeKeys,
-        parseItem: async ({ item: key, index }): Promise<MergeObjectPair> => {
-          const keyValidator = index < shapeKeys.length ? shape[key]! : catchall!
-
-          return {
-            key: { status: 'valid', value: key },
-            value: await keyValidator._parse(new ParseInputLazyPath(ctx, ctx.data[key], ctx.path, key)),
-            alwaysSet: key in ctx.data,
-          }
-        },
+        items: [...shapeEntries, ...catchallEntries],
+        parseItem: async ({ item: { key, valueSchema } }): Promise<MergeObjectPair> => ({
+          key: { status: 'valid', value: key },
+          value: await valueSchema._parse(new ParseInputLazyPath(ctx, ctx.data[key], ctx.path, key)),
+          alwaysSet: key in ctx.data,
+        }),
         mergeResults: (parsedPairs) => {
           if (unknownKeys === 'strict' && extraKeys.length > 0) {
             addIssueToContext(ctx, {

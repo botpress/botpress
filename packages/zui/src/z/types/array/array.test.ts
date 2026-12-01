@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest'
+import { describe, it, test, expect } from 'vitest'
 import * as z from '../../index'
 import * as assert from '../../../assertions.utils.test'
 
@@ -68,22 +68,19 @@ test('parse should fail given sparse array', () => {
   expect(() => schema.parse(new Array(3))).toThrow()
 })
 
-test('stops at the size limit without checking the elements of an array bigger than max()', () => {
-  const result = maxTwo.safeParse([1, 2, 3])
+describe.concurrent('an array over its size limit', () => {
+  it.for([
+    { case: 'bigger than max()', schema: maxTwo },
+    { case: 'longer than length()', schema: justTwo },
+  ])('reports only too_big without checking the elements of an array $case', ({ schema }, { expect }) => {
+    // Arrange
+    const input = [1, 2, 3]
 
-  expect(result.success).toEqual(false)
-  if (result.success === false) {
-    expect(result.error.issues.length).toEqual(1)
-    expect(result.error.issues[0]?.code).toEqual('too_big')
-  }
-})
+    // Act
+    const result = schema.safeParse(input)
 
-test('stops at the size limit without checking the elements of an array longer than length()', () => {
-  const result = justTwo.safeParse([1, 2, 3])
-
-  expect(result.success).toEqual(false)
-  if (result.success === false) {
-    expect(result.error.issues.length).toEqual(1)
-    expect(result.error.issues[0]?.code).toEqual('too_big')
-  }
+    // Assert
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.code)).toStrictEqual(['too_big'])
+  })
 })

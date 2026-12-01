@@ -63,8 +63,8 @@ export const shouldStopParsing = (ctx: ParseContext): boolean =>
  * Parses the children of a collection one after another, each one starting
  * only once the previous one settled, and stops before the next child once
  * the parse holds an issue. An asynchronous parse asked to stop at the first
- * issue parses its collections this way, so no check starts after the first
- * issue and a check that throws rejects the parse.
+ * issue parses its collections this way, so no later child is checked after
+ * the first issue and a check that throws rejects the parse.
  */
 export const parseChildrenInTurn = async <Item, ChildResult>({
   ctx,

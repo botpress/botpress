@@ -398,8 +398,9 @@ export type ParseParams = {
    * does not stop the union from trying the next one. Valid input gives the
    * same result as without this option. An asynchronous parse checks the
    * values of an array, object, record, map, set or tuple one after another,
-   * so no check starts after the first issue, and each asynchronous check
-   * waits for the previous one.
+   * so no later value is checked after the first issue, and each asynchronous
+   * check waits for the previous one. The key and the value of one record or
+   * map entry are checked together.
    */
   stopAtFirstIssue: boolean
 }

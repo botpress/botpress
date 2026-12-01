@@ -100,6 +100,24 @@ describe.concurrent('stopAtFirstIssue', () => {
       firstIssue: { code: 'invalid_type', path: [0] },
     },
     {
+      case: 'a tuple of a fixed size',
+      schema: z.tuple([z.string(), z.string()]),
+      input: [0, 0],
+      firstIssue: { code: 'invalid_type', path: [0] },
+    },
+    {
+      case: 'a record of keys that fail a check',
+      schema: z.record(z.string().min(5), z.number()),
+      input: repeatEntries(1),
+      firstIssue: { code: 'too_small', path: ['key0'] },
+    },
+    {
+      case: 'a map of keys of the wrong type',
+      schema: z.map(z.number(), z.string()),
+      input: new Map(Array.from({ length: INVALID_VALUE_COUNT }, (_, i) => [`key${i}`, 'sku'])),
+      firstIssue: { code: 'invalid_type', path: [0, 'key'] },
+    },
+    {
       case: 'an array of unions where every option fails',
       schema: z.array(z.union([z.string(), z.number()])),
       input: repeatValue(true),
@@ -292,7 +310,7 @@ describe.concurrent('a union whose matching option fails a check for many values
   })
 })
 
-describe.concurrent('stopAtFirstIssue with asynchronous checks', () => {
+describe.concurrent('stopAtFirstIssue in each collection type', () => {
   const toEntries = (values: unknown[]): Record<string, unknown> =>
     Object.fromEntries(values.map((value, i) => [`key${i}`, value]))
 
@@ -342,20 +360,25 @@ describe.concurrent('stopAtFirstIssue with asynchronous checks', () => {
     },
   ]
 
-  it.for(COLLECTIONS)(
-    'starts no check after the first issue of $case',
-    async ({ buildSchema, buildInput, firstPath }, { expect }) => {
+  it.for(
+    COLLECTIONS.flatMap((collection) => [
+      { ...collection, parseMethod: 'safeParse' as const },
+      { ...collection, parseMethod: 'safeParseAsync' as const },
+    ])
+  )(
+    'checks no value after the first issue of $case with $parseMethod',
+    async ({ buildSchema, buildInput, firstPath, parseMethod }, { expect }) => {
       // Arrange
       const checkedSkus: unknown[] = []
-      const element = z.string().refine(async (sku) => {
+      const element = z.string().refine((sku) => {
         checkedSkus.push(sku)
-        return false
+        return parseMethod === 'safeParse' ? false : Promise.resolve(false)
       })
       const skus = Array.from({ length: INVALID_VALUE_COUNT }, (_, i) => `sku-${i}`)
       const schema = buildSchema({ element, valueCount: skus.length })
 
       // Act
-      const result = await schema.safeParseAsync(buildInput(skus), { stopAtFirstIssue: true })
+      const result = await schema[parseMethod](buildInput(skus), { stopAtFirstIssue: true })
 
       // Assert
       expect(checkedSkus).toStrictEqual(['sku-0'])
