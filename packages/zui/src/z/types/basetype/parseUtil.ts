@@ -50,7 +50,50 @@ export type MergeObjectPair = _ObjectPair & {
   alwaysSet?: boolean
 }
 
+/**
+ * Whether the parse was asked to stop at the first issue and the issue list of
+ * this context already holds one. A union option and a `.catch()` give their
+ * inner parse its own issue list, so an issue there never stops the rest of
+ * the parse.
+ */
+export const shouldStopParsing = (ctx: ParseContext): boolean =>
+  ctx.common.stopAtFirstIssue && ctx.common.issues.length > 0
+
+/**
+ * Parses the children of a collection one after another, each one starting
+ * only once the previous one settled, and stops before the next child once
+ * the parse holds an issue. An asynchronous parse asked to stop at the first
+ * issue parses its collections this way, so no later child is checked after
+ * the first issue and a check that throws rejects the parse.
+ */
+export const parseChildrenInTurn = async <Item, ChildResult>({
+  ctx,
+  items,
+  parseItem,
+  mergeResults,
+}: {
+  ctx: ParseContext
+  items: Iterable<Item>
+  parseItem: (child: { item: Item; index: number }) => ChildResult | Promise<ChildResult>
+  mergeResults: (results: ChildResult[]) => SyncParseReturnType
+}): Promise<SyncParseReturnType> => {
+  const results: ChildResult[] = []
+  for (const item of items) {
+    if (shouldStopParsing(ctx)) {
+      return { status: 'aborted' }
+    }
+
+    results.push(await parseItem({ item, index: results.length }))
+  }
+
+  return mergeResults(results)
+}
+
 export function addIssueToContext(ctx: ParseContext, issueData: IssueData): void {
+  if (shouldStopParsing(ctx)) {
+    return
+  }
+
   const issue = makeIssue({
     issueData,
     data: ctx.data,

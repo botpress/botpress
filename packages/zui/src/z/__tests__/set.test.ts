@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest'
+import { describe, it, test, expect } from 'vitest'
 import * as assert from '../../assertions.utils.test'
 import * as z from '../index'
 
@@ -136,4 +136,18 @@ test('throws when the given set has multiple invalid entries', () => {
     expect(result.error.issues[1]?.code).toEqual('invalid_type')
     expect(result.error.issues[1]?.path).toEqual([1])
   }
+})
+
+describe.concurrent('a set over its size limit', () => {
+  it('reports only too_big without checking the entries of a set bigger than max()', ({ expect }) => {
+    // Arrange
+    const input = new Set([1, 2, 3])
+
+    // Act
+    const result = maxTwo.safeParse(input)
+
+    // Assert
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.code)).toStrictEqual(['too_big'])
+  })
 })

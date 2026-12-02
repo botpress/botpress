@@ -18,7 +18,15 @@ import type {
   ParseReturnType,
   SyncParseReturnType,
 } from '../../typings'
-import { addIssueToContext, ParseStatus, ParseInputLazyPath, ZodBaseTypeImpl, type MergeObjectPair } from '../basetype'
+import {
+  addIssueToContext,
+  shouldStopParsing,
+  parseChildrenInTurn,
+  ParseStatus,
+  ParseInputLazyPath,
+  ZodBaseTypeImpl,
+  type MergeObjectPair,
+} from '../basetype'
 
 export class ZodObjectImpl<T extends ZodRawShape = ZodRawShape, UnknownKeys extends UnknownKeysParam = UnknownKeysParam>
   extends ZodBaseTypeImpl<
@@ -99,12 +107,53 @@ export class ZodObjectImpl<T extends ZodRawShape = ZodRawShape, UnknownKeys exte
       }
     }
 
+    if (ctx.common.async && ctx.common.stopAtFirstIssue) {
+      const unknownKeys = this._def.unknownKeys
+      const catchall = is.zuiType(unknownKeys) ? unknownKeys : null
+
+      const shapeEntries = shapeKeys.map((key) => ({ key, valueSchema: shape[key]! }))
+      const catchallEntries = catchall ? extraKeys.map((key) => ({ key, valueSchema: catchall })) : []
+
+      return parseChildrenInTurn({
+        ctx,
+        items: [...shapeEntries, ...catchallEntries],
+        parseItem: async ({ item: { key, valueSchema } }): Promise<MergeObjectPair> => ({
+          key: { status: 'valid', value: key },
+          value: await valueSchema._parse(new ParseInputLazyPath(ctx, ctx.data[key], ctx.path, key)),
+          alwaysSet: key in ctx.data,
+        }),
+        mergeResults: (parsedPairs) => {
+          if (unknownKeys === 'strict' && extraKeys.length > 0) {
+            addIssueToContext(ctx, {
+              code: 'unrecognized_keys',
+              keys: extraKeys,
+            })
+            status.dirty()
+          }
+
+          const passthroughPairs: MergeObjectPair[] =
+            unknownKeys === 'passthrough'
+              ? extraKeys.map((key) => ({
+                  key: { status: 'valid', value: key },
+                  value: { status: 'valid', value: ctx.data[key] },
+                }))
+              : []
+
+          return ParseStatus.mergeObjectSync(status, [...parsedPairs, ...passthroughPairs])
+        },
+      })
+    }
+
     const pairs: {
       key: ParseReturnType
       value: ParseReturnType
       alwaysSet?: boolean
     }[] = []
     for (const key of shapeKeys) {
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
+
       const keyValidator = shape[key]!
       const value = ctx.data[key]
       pairs.push({
@@ -134,6 +183,10 @@ export class ZodObjectImpl<T extends ZodRawShape = ZodRawShape, UnknownKeys exte
     } else {
       // run catchall validation
       for (const key of extraKeys) {
+        if (shouldStopParsing(ctx)) {
+          return { status: 'aborted' }
+        }
+
         const value = ctx.data[key]
         pairs.push({
           key: { status: 'valid', value: key },

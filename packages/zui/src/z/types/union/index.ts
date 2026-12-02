@@ -16,7 +16,7 @@ import type {
   InvalidParseReturnType,
   DirtyParseReturnType,
 } from '../../typings'
-import { ZodBaseTypeImpl, addIssueToContext } from '../basetype'
+import { ZodBaseTypeImpl, addIssueToContext, shouldStopParsing } from '../basetype'
 
 export class ZodUnionImpl<T extends ZodUnionOptions = DefaultZodUnionOptions>
   extends ZodBaseTypeImpl<T[number]['_output'], ZodUnionDef<T>, T[number]['_input']>
@@ -61,12 +61,15 @@ export class ZodUnionImpl<T extends ZodUnionOptions = DefaultZodUnionOptions>
       for (const result of results) {
         if (result.result.status === 'dirty') {
           // add issues from dirty option
-          ctx.common.issues.push(...result.ctx.common.issues)
+          _moveIssues({ from: result.ctx, to: ctx })
           return result.result
         }
       }
 
-      // return invalid
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
+
       const unionErrors = results.map((result) => new ZodError(result.ctx.common.issues))
 
       addIssueToContext(ctx, {
@@ -127,8 +130,12 @@ export class ZodUnionImpl<T extends ZodUnionOptions = DefaultZodUnionOptions>
       }
 
       if (dirty) {
-        ctx.common.issues.push(...dirty.ctx.common.issues)
+        _moveIssues({ from: dirty.ctx, to: ctx })
         return dirty.result
+      }
+
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' } satisfies InvalidParseReturnType
       }
 
       const unionErrors = issues.map((issues) => new ZodError(issues))
@@ -171,5 +178,15 @@ export class ZodUnionImpl<T extends ZodUnionOptions = DefaultZodUnionOptions>
       ...this._def,
       options: [first, second, ...others],
     })
+  }
+}
+
+const _moveIssues = ({ from, to }: { from: ParseContext; to: ParseContext }): void => {
+  for (const issue of from.common.issues) {
+    if (shouldStopParsing(to)) {
+      return
+    }
+
+    to.common.issues.push(issue)
   }
 }

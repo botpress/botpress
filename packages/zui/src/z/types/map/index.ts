@@ -1,6 +1,12 @@
 import * as utils from '../../../utils'
 import type { IZodMap, IZodType, ZodMapDef, ParseInput, ParseReturnType, SyncParseReturnType } from '../../typings'
-import { ParseInputLazyPath, ZodBaseTypeImpl, addIssueToContext } from '../basetype'
+import {
+  ParseInputLazyPath,
+  ZodBaseTypeImpl,
+  addIssueToContext,
+  shouldStopParsing,
+  parseChildrenInTurn,
+} from '../basetype'
 
 export class ZodMapImpl<Key extends IZodType = IZodType, Value extends IZodType = IZodType>
   extends ZodBaseTypeImpl<
@@ -56,12 +62,48 @@ export class ZodMapImpl<Key extends IZodType = IZodType, Value extends IZodType 
     const keyType = this._def.keyType
     const valueType = this._def.valueType
 
-    const pairs = [...(ctx.data as Map<unknown, unknown>).entries()].map(([key, value], index) => {
-      return {
+    const mergeMapEntries = (
+      entries: { key: SyncParseReturnType; value: SyncParseReturnType }[]
+    ): SyncParseReturnType => {
+      const finalMap = new Map()
+      for (const { key, value } of entries) {
+        if (key.status === 'aborted' || value.status === 'aborted') {
+          return { status: 'aborted' }
+        }
+        if (key.status === 'dirty' || value.status === 'dirty') {
+          status.dirty()
+        }
+
+        finalMap.set(key.value, value.value)
+      }
+      return { status: status.value, value: finalMap }
+    }
+
+    if (ctx.common.async && ctx.common.stopAtFirstIssue) {
+      return parseChildrenInTurn({
+        ctx,
+        items: ctx.data as Map<unknown, unknown>,
+        parseItem: ({ item: [key, value], index }) =>
+          Promise.all([
+            keyType._parse(new ParseInputLazyPath(ctx, key, ctx.path, [index, 'key'])),
+            valueType._parse(new ParseInputLazyPath(ctx, value, ctx.path, [index, 'value'])),
+          ]).then(([keyResult, valueResult]) => ({ key: keyResult, value: valueResult })),
+        mergeResults: mergeMapEntries,
+      })
+    }
+
+    const pairs: { key: ParseReturnType; value: ParseReturnType }[] = []
+    for (const [key, value] of ctx.data as Map<unknown, unknown>) {
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
+
+      const index = pairs.length
+      pairs.push({
         key: keyType._parse(new ParseInputLazyPath(ctx, key, ctx.path, [index, 'key'])),
         value: valueType._parse(new ParseInputLazyPath(ctx, value, ctx.path, [index, 'value'])),
-      }
-    })
+      })
+    }
 
     if (ctx.common.async) {
       const finalMap = new Map()
@@ -81,20 +123,7 @@ export class ZodMapImpl<Key extends IZodType = IZodType, Value extends IZodType 
         return { status: status.value, value: finalMap }
       })
     } else {
-      const finalMap = new Map()
-      for (const pair of pairs) {
-        const key = pair.key as SyncParseReturnType
-        const value = pair.value as SyncParseReturnType
-        if (key.status === 'aborted' || value.status === 'aborted') {
-          return { status: 'aborted' }
-        }
-        if (key.status === 'dirty' || value.status === 'dirty') {
-          status.dirty()
-        }
-
-        finalMap.set(key.value, value.value)
-      }
-      return { status: status.value, value: finalMap }
+      return mergeMapEntries(pairs as { key: SyncParseReturnType; value: SyncParseReturnType }[])
     }
   }
   isEqual(schema: IZodType): boolean {

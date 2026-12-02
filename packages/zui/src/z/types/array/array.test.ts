@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest'
+import { describe, it, test, expect } from 'vitest'
 import * as z from '../../index'
 import * as assert from '../../../assertions.utils.test'
 
@@ -66,4 +66,21 @@ test('parse should fail given sparse array', () => {
   const schema = z.array(z.string()).nonempty().min(1).max(3)
 
   expect(() => schema.parse(new Array(3))).toThrow()
+})
+
+describe.concurrent('an array over its size limit', () => {
+  it.for([
+    { case: 'bigger than max()', schema: maxTwo },
+    { case: 'longer than length()', schema: justTwo },
+  ])('reports only too_big without checking the elements of an array $case', ({ schema }, { expect }) => {
+    // Arrange
+    const input = [1, 2, 3]
+
+    // Act
+    const result = schema.safeParse(input)
+
+    // Assert
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.code)).toStrictEqual(['too_big'])
+  })
 })

@@ -9,7 +9,14 @@ import type {
   ParseReturnType,
   SyncParseReturnType,
 } from '../../typings'
-import { ParseInputLazyPath, addIssueToContext, ParseStatus, ZodBaseTypeImpl } from '../basetype'
+import {
+  ParseInputLazyPath,
+  addIssueToContext,
+  shouldStopParsing,
+  parseChildrenInTurn,
+  ParseStatus,
+  ZodBaseTypeImpl,
+} from '../basetype'
 
 export class ZodTupleImpl<
   T extends [IZodType, ...IZodType[]] | [] = [IZodType, ...IZodType[]],
@@ -81,13 +88,29 @@ export class ZodTupleImpl<
       status.dirty()
     }
 
-    const items = [...ctx.data]
-      .map((item, itemIndex) => {
-        const schema = this._def.items[itemIndex] || this._def.rest
-        if (!schema) return null
-        return schema._parse(new ParseInputLazyPath(ctx, item, ctx.path, itemIndex))
+    if (ctx.common.async && ctx.common.stopAtFirstIssue) {
+      return parseChildrenInTurn({
+        ctx,
+        items: rest ? ctx.data : ctx.data.slice(0, this._def.items.length),
+        parseItem: ({ item, index }) =>
+          (this._def.items[index] ?? rest)!._parse(new ParseInputLazyPath(ctx, item, ctx.path, index)),
+        mergeResults: (results) => ParseStatus.mergeArray(status, results),
       })
-      .filter((x) => !!x) // filter nulls
+    }
+
+    const items: ParseReturnType[] = []
+    for (let itemIndex = 0; itemIndex < ctx.data.length; itemIndex++) {
+      const schema = this._def.items[itemIndex] || this._def.rest
+      if (!schema) {
+        break
+      }
+
+      if (shouldStopParsing(ctx)) {
+        return { status: 'aborted' }
+      }
+
+      items.push(schema._parse(new ParseInputLazyPath(ctx, ctx.data[itemIndex], ctx.path, itemIndex)))
+    }
 
     if (ctx.common.async) {
       return Promise.all(items).then((results) => {
