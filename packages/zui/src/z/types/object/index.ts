@@ -16,7 +16,6 @@ import type {
   IZodEnum,
   ParseInput,
   ParseReturnType,
-  SyncParseReturnType,
 } from '../../typings'
 import {
   addIssueToContext,
@@ -199,29 +198,10 @@ export class ZodObjectImpl<T extends ZodRawShape = ZodRawShape, UnknownKeys exte
     }
 
     if (ctx.common.async) {
-      return Promise.resolve()
-        .then(async () => {
-          const syncPairs: {
-            key: SyncParseReturnType
-            value: SyncParseReturnType
-            alwaysSet?: boolean
-          }[] = []
-          for (const pair of pairs) {
-            const key = await pair.key
-            syncPairs.push({
-              key,
-              value: await pair.value,
-              alwaysSet: pair.alwaysSet,
-            })
-          }
-          return syncPairs
-        })
-        .then((syncPairs) => {
-          return ParseStatus.mergeObjectSync(status, syncPairs)
-        })
-    } else {
-      return ParseStatus.mergeObjectSync(status, pairs as MergeObjectPair[])
+      return ParseStatus.mergeObjectAsync(status, pairs)
     }
+
+    return ParseStatus.mergeObjectSync(status, pairs as MergeObjectPair[])
   }
 
   get shape() {

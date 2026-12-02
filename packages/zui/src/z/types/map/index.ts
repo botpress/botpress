@@ -106,25 +106,12 @@ export class ZodMapImpl<Key extends IZodType = IZodType, Value extends IZodType 
     }
 
     if (ctx.common.async) {
-      const finalMap = new Map()
-      return Promise.resolve().then(async () => {
-        for (const pair of pairs) {
-          const key = await pair.key
-          const value = await pair.value
-          if (key.status === 'aborted' || value.status === 'aborted') {
-            return { status: 'aborted' }
-          }
-          if (key.status === 'dirty' || value.status === 'dirty') {
-            status.dirty()
-          }
-
-          finalMap.set(key.value, value.value)
-        }
-        return { status: status.value, value: finalMap }
-      })
-    } else {
-      return mergeMapEntries(pairs as { key: SyncParseReturnType; value: SyncParseReturnType }[])
+      return Promise.all(pairs.map(({ key, value }) => Promise.all([key, value]))).then((settledPairs) =>
+        mergeMapEntries(settledPairs.map(([key, value]) => ({ key, value })))
+      )
     }
+
+    return mergeMapEntries(pairs as { key: SyncParseReturnType; value: SyncParseReturnType }[])
   }
   isEqual(schema: IZodType): boolean {
     if (!(schema instanceof ZodMapImpl)) return false

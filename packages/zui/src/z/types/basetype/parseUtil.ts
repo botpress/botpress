@@ -130,16 +130,15 @@ export class ParseStatus {
 
   static async mergeObjectAsync(
     status: ParseStatus,
-    pairs: { key: ParseReturnType; value: ParseReturnType }[]
+    pairs: { key: ParseReturnType; value: ParseReturnType; alwaysSet?: boolean }[]
   ): Promise<SyncParseReturnType> {
-    const syncPairs: _ObjectPair[] = []
-    for (const pair of pairs) {
-      syncPairs.push({
-        key: await pair.key,
-        value: await pair.value,
+    const settledPairs = await Promise.all(
+      pairs.map(async ({ key, value, alwaysSet }) => {
+        const [keyResult, valueResult] = await Promise.all([key, value])
+        return { key: keyResult, value: valueResult, alwaysSet }
       })
-    }
-    return ParseStatus.mergeObjectSync(status, syncPairs)
+    )
+    return ParseStatus.mergeObjectSync(status, settledPairs)
   }
 
   static mergeObjectSync(status: ParseStatus, pairs: MergeObjectPair[]): SyncParseReturnType {
