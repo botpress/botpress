@@ -310,6 +310,36 @@ describe.concurrent('a union whose matching option fails a check for many values
   })
 })
 
+describe.concurrent('stopAtFirstIssue in a union', () => {
+  it.for([{ parseMethod: 'safeParse' }, { parseMethod: 'safeParseAsync' }] as const)(
+    'accepts a value that only the last option matches with $parseMethod',
+    async ({ parseMethod }, { expect }) => {
+      // Arrange
+      const schema = z.union([z.number(), z.string().min(5), z.string()])
+
+      // Act
+      const result = await schema[parseMethod]('ab', { stopAtFirstIssue: true })
+
+      // Assert
+      expect(result).toStrictEqual({ success: true, data: 'ab' })
+    }
+  )
+
+  it.for([{ parseMethod: 'safeParse' }, { parseMethod: 'safeParseAsync' }] as const)(
+    'reports the issues of every option when no option matches with $parseMethod',
+    async ({ parseMethod }, { expect }) => {
+      // Arrange
+      const schema = z.union([z.number(), z.string().min(5), z.string()])
+
+      // Act
+      const result = await schema[parseMethod](true, { stopAtFirstIssue: true })
+
+      // Assert
+      expect(describeIssues(result)).toStrictEqual([{ code: 'invalid_union', path: [], optionIssueCounts: [1, 1, 1] }])
+    }
+  )
+})
+
 describe.concurrent('stopAtFirstIssue in each collection type', () => {
   const toEntries = (values: unknown[]): Record<string, unknown> =>
     Object.fromEntries(values.map((value, i) => [`key${i}`, value]))
