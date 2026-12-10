@@ -6,10 +6,10 @@
 # Run with this command:
 # docker run -it -e SECRET_SIGNAL_URL=https://chat.botpress.dev botpress-chat
 
-ARG NODE_VERSION=22.17.0
+ARG NODE_VERSION=22.24.0
 ARG PNPM_VERSION=10.29.3
 
-FROM node:${NODE_VERSION}-bullseye-slim AS base
+FROM node:${NODE_VERSION}-bookworm-slim AS base
 
 WORKDIR /usr/app
 
@@ -41,7 +41,7 @@ RUN pnpm --filter @botpress/cognitive run build
 RUN pnpm --filter @botpress/cli run bundle
 RUN pnpm --filter @botpresshub/chat run build
 
-FROM node:${NODE_VERSION}-bullseye-slim AS deploy
+FROM node:${NODE_VERSION}-bookworm-slim AS deploy
 
 COPY --from=base /usr/app/integrations/chat/.botpress/dist/index.cjs ./index.cjs
 COPY integrations/chat/server.js ./server.js
