@@ -3,10 +3,10 @@
 # Build this Dockerfile from the monorepo root:
 # docker build -f Dockerfile -t botpress-chat --target chat .
 
-ARG NODE_VERSION=22.17.0
+ARG NODE_VERSION=22.24.0
 ARG PNPM_VERSION=10.29.3
 
-FROM node:${NODE_VERSION}-bullseye-slim AS build
+FROM node:${NODE_VERSION}-bookworm-slim AS build
 
 WORKDIR /usr/app
 
@@ -27,7 +27,7 @@ RUN pnpm install --frozen-lockfile
 # generate
 RUN pnpm build --filter='!@botpress/vai' --filter='!@botpress/zai' --filter='!llmz'
 
-FROM node:${NODE_VERSION}-bullseye-slim AS base
+FROM node:${NODE_VERSION}-bookworm-slim AS base
 
 ENV PORT=8081
 EXPOSE ${PORT}
