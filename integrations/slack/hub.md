@@ -122,6 +122,7 @@ If you already have a Slack app you want to connect to Botpress, select this opt
 
 5. Still in the "OAuth & Permissions" section, add the following _Bot Token Scopes_ to your bot token:
    - `channels:history`: needed to receive incoming messages and to fetch the history of channels the bot gets invited into.
+   - `channels:join`: needed for the `Join Channel` action, which adds the bot to a public channel. Optional; the integration works without it otherwise.
    - `channels:manage`: needed to open new DMs and to set the current topic.
    - `channels:read`: needed to obtain a list of all available channels, to retrieve details about conversations, and to receive notifications when a user joins or leaves a channel.
    - `chat:write`: needed to send messages as @Botpress in channels or DMs.

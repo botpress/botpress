@@ -1,6 +1,6 @@
 import * as oauthWizard from '@botpress/common/src/oauth-wizard'
 import { Response, z } from '@botpress/sdk'
-import { REQUIRED_SLACK_SCOPES } from '../setup'
+import { REQUESTED_SLACK_SCOPES } from '../setup'
 import { SlackManifestClient, buildSlackAppManifest, patchAppCredentials } from '../slack-api/slack-manifest-client'
 import { handleOAuthCallback } from '../webhook-events/handlers/oauth-callback'
 import * as bp from '.botpress'
@@ -9,7 +9,7 @@ type WizardHandler = oauthWizard.WizardStepHandler<bp.HandlerProps>
 
 const _buildSlackAuthorizeUrl = (clientId: string, webhookId: string): string => {
   const redirectUri = `${process.env.BP_WEBHOOK_URL}/oauth`
-  const scopes = REQUIRED_SLACK_SCOPES.join(',')
+  const scopes = REQUESTED_SLACK_SCOPES.join(',')
   return `https://slack.com/oauth/v2/authorize?client_id=${encodeURIComponent(clientId)}&scope=${encodeURIComponent(scopes)}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(webhookId)}`
 }
 
