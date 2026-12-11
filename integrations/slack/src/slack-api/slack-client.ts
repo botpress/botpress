@@ -307,6 +307,21 @@ export class SlackClient {
     })
   }
 
+  @requireAllScopes(['channels:join'])
+  @handleErrors('Failed to join channel')
+  public async joinChannel({ channelId }: { channelId: string }) {
+    const response = surfaceSlackErrors({
+      logger: this._logger,
+      response: await this._slackWebClient.conversations.join({
+        channel: channelId,
+      }),
+    })
+
+    return {
+      alreadyInChannel: response.warning === 'already_in_channel',
+    }
+  }
+
   @requireAllScopes(['chat:write'])
   @handleErrors('Failed to post message')
   public async postMessage({

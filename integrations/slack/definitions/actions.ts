@@ -130,6 +130,25 @@ export const actions = {
     },
   },
 
+  joinChannel: {
+    title: 'Join Channel',
+    description:
+      'Add the bot to a public Slack channel so it can post messages there. Private channels cannot be joined this way; the bot must be invited.',
+    input: {
+      schema: sdk.z.object({
+        channelId: sdk.z.string().title('Channel ID').describe('The ID of the public channel to join'),
+      }),
+    },
+    output: {
+      schema: sdk.z.object({
+        alreadyInChannel: sdk.z
+          .boolean()
+          .title('Already In Channel')
+          .describe('Whether the bot was already a member of the channel'),
+      }),
+    },
+  },
+
   getChannelsInfo: {
     title: 'Get Channels Info',
     description:
