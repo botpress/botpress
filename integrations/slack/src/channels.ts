@@ -1,6 +1,7 @@
 import { ChatPostMessageArguments } from '@slack/web-api'
 import { textSchema } from '../definitions/channels/text-input-schema'
 import { transformMarkdownForSlack } from './misc/markdown-to-slack'
+import { DROPDOWN_ACTION_ID, quickReplyActionId } from './misc/own-action-ids'
 import { replaceMentions } from './misc/replace-mentions'
 import { downloadBotpressFile, isValidUrl } from './misc/utils'
 import { SlackClient } from './slack-api'
@@ -104,7 +105,7 @@ const defaultMessages = {
                   elements: [
                     {
                       type: 'static_select',
-                      action_id: 'option_selected',
+                      action_id: DROPDOWN_ACTION_ID,
                       placeholder: {
                         type: 'plain_text',
                         text: payload.text,
@@ -151,7 +152,7 @@ const defaultMessages = {
                       type: 'button',
                       text: { type: 'plain_text', text: choice.label },
                       value: choice.value,
-                      action_id: `quick_reply_${i}`,
+                      action_id: quickReplyActionId(i),
                     })),
                 },
               ]

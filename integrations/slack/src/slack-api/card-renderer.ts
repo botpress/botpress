@@ -1,4 +1,5 @@
 import type { ChatPostMessageArguments } from '@slack/web-api'
+import { CARD_POSTBACK_ACTION_ID, CARD_SAY_ACTION_ID } from '../misc/own-action-ids'
 import { channels } from '.botpress'
 
 type Card = channels.channel.card.Card
@@ -48,7 +49,7 @@ const _renderButtonUrl = (action: CardAction) => ({
 
 const _renderButtonPostback = (action: CardAction) => ({
   type: 'button' as const,
-  action_id: 'postback',
+  action_id: CARD_POSTBACK_ACTION_ID,
   text: {
     type: 'plain_text' as const,
     text: action.label,
@@ -58,7 +59,7 @@ const _renderButtonPostback = (action: CardAction) => ({
 
 const _renderButtonSay = (action: CardAction) => ({
   type: 'button' as const,
-  action_id: 'say',
+  action_id: CARD_SAY_ACTION_ID,
   text: {
     type: 'plain_text' as const,
     text: action.label,

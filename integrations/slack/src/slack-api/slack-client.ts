@@ -322,6 +322,17 @@ export class SlackClient {
     }
   }
 
+  /** Calls any Web API method. The token's scopes decide what is allowed, so no scope check here. */
+  @handleErrors('Failed to call the Slack API')
+  public async callApi({ method, params }: { method: string; params: Record<string, unknown> }) {
+    const { response_metadata: _metadata, ...response } = surfaceSlackErrors({
+      logger: this._logger,
+      response: await this._slackWebClient.apiCall(method, params),
+    })
+
+    return response
+  }
+
   @requireAllScopes(['chat:write'])
   @handleErrors('Failed to post message')
   public async postMessage({

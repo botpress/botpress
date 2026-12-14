@@ -149,6 +149,34 @@ export const actions = {
     },
   },
 
+  callApi: {
+    title: 'Call Slack API',
+    description:
+      'Call a Slack Web API method with the bot token, for what the other actions and messages do not cover (for example chat.update or chat.postEphemeral). The input and output are not typed: see https://api.slack.com/methods for each method.',
+    input: {
+      schema: sdk.z.object({
+        method: sdk.z
+          .string()
+          .min(1)
+          .title('Method')
+          .describe('The Slack Web API method to call, for example "chat.postMessage"'),
+        params: sdk.z
+          .record(sdk.z.string(), sdk.z.any())
+          .optional()
+          .title('Parameters')
+          .describe('The arguments of the method, as Slack documents them'),
+      }),
+    },
+    output: {
+      schema: sdk.z.object({
+        response: sdk.z
+          .record(sdk.z.string(), sdk.z.any())
+          .title('Response')
+          .describe("Slack's response to the call, without its response_metadata"),
+      }),
+    },
+  },
+
   getChannelsInfo: {
     title: 'Get Channels Info',
     description:

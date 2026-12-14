@@ -1,5 +1,6 @@
 import * as sdk from '@botpress/sdk'
 import axios from 'axios'
+import { isOwnActionId } from '../../misc/own-action-ids'
 import { getBotpressConversationFromSlackThread, getBotpressUserFromSlackUser } from '../../misc/utils'
 import * as bp from '.botpress'
 
@@ -14,7 +15,7 @@ export const handleInteractiveRequest = async ({ req, client, logger }: bp.Handl
     return
   }
 
-  const { value, text } = await _respondInteractive(body)
+  const { value, text, actionId, actionTs } = await _respondInteractive(body)
 
   if (typeof value !== 'string' || !value.length) {
     logger.forBot().debug('No action value was returned, so the message was ignored')
@@ -32,6 +33,10 @@ export const handleInteractiveRequest = async ({ req, client, logger }: bp.Handl
       ts: body.message.ts,
       userId: body.user.id,
       channelId: body.channel.id,
+      // The action's own timestamp makes each click a new message: with only the tags above, a second click by the same
+      // user on the same message would match the first one and never reach the bot.
+      ...(actionId && { actionId }),
+      ...(actionTs && { actionTs }),
     },
     type: 'text',
     payload: { text, value },
@@ -44,6 +49,7 @@ type InteractiveBody = {
   response_url: string
   actions: {
     action_id?: string
+    action_ts?: string
     block_id?: string
     value?: string
     type: string
@@ -75,7 +81,9 @@ const _parseInteractiveBody = (req: sdk.Request): InteractiveBody => {
   }
 }
 
-const _respondInteractive = async (body: InteractiveBody): Promise<{ value: string; text: string }> => {
+type InteractiveResult = { value: string; text: string; actionId?: string; actionTs?: string }
+
+const _respondInteractive = async (body: InteractiveBody): Promise<InteractiveResult> => {
   if (!body.actions.length) {
     throw new sdk.RuntimeError('No action in body')
   }
@@ -87,11 +95,16 @@ const _respondInteractive = async (body: InteractiveBody): Promise<{ value: stri
   }
 
   const label = action?.text?.text ?? action?.selected_option?.text?.text ?? value
+  const result: InteractiveResult = { value, text: label, actionId: action?.action_id, actionTs: action?.action_ts }
+
+  if (!isOwnActionId(action?.action_id)) {
+    return result
+  }
 
   try {
     await axios.post(body.response_url, { replace_original: true, text: label })
 
-    return { value, text: label }
+    return result
   } catch (thrown: unknown) {
     const error = thrown instanceof Error ? thrown : new Error(String(thrown))
     throw new sdk.RuntimeError('Error while responding to interactive request', error)
