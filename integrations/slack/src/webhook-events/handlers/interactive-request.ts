@@ -1,5 +1,6 @@
 import * as sdk from '@botpress/sdk'
 import axios from 'axios'
+import { isOwnActionId } from '../../misc/own-action-ids'
 import { getBotpressConversationFromSlackThread, getBotpressUserFromSlackUser } from '../../misc/utils'
 import * as bp from '.botpress'
 
@@ -87,6 +88,10 @@ const _respondInteractive = async (body: InteractiveBody): Promise<{ value: stri
   }
 
   const label = action?.text?.text ?? action?.selected_option?.text?.text ?? value
+
+  if (!isOwnActionId(action?.action_id)) {
+    return { value, text: label }
+  }
 
   try {
     await axios.post(body.response_url, { replace_original: true, text: label })
