@@ -68,6 +68,12 @@ describe('handleInteractiveRequest', () => {
       'bot_request_approve',
     ],
     [
+      'a button whose id only starts like a choice button',
+      { type: 'button', action_id: 'quick_reply_approve', value: 'approve', text: { text: 'Approve' } },
+      { text: 'Approve', value: 'approve' },
+      'quick_reply_approve',
+    ],
+    [
       'a text field',
       { type: 'plain_text_input', action_id: 'bot_request_answer_input', value: 'Pro Plan' },
       { text: 'Pro Plan', value: 'Pro Plan' },
