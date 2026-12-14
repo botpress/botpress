@@ -1,4 +1,5 @@
 import { addReaction } from './add-reaction'
+import { callApi } from './call-api'
 import { findTarget } from './find-target'
 import { getChannelsInfo } from './get-channels-info'
 import { getOrCreateChannelConversation } from './get-or-create-channel-conversation'
@@ -22,4 +23,5 @@ export default {
   startTypingIndicator,
   stopTypingIndicator,
   getUserProfile,
+  callApi,
 } satisfies bp.IntegrationProps['actions']
