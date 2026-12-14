@@ -41,6 +41,16 @@ const messageTags = {
     title: 'Forked to Thread?',
     description: 'Whether the message created a thread',
   },
+  actionId: {
+    title: 'Action ID',
+    description:
+      'For a click on a button or menu, or text sent from a field in a message: the action_id of that element',
+  },
+  actionTs: {
+    title: 'Action Timestamp',
+    description:
+      'For a click on a button or menu, or text sent from a field in a message: the Slack timestamp of that action, which is different for every click',
+  },
 } as const satisfies Record<string, Required<sdk.TagDefinition>>
 
 export const channels = {

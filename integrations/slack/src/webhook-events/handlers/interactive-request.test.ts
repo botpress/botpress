@@ -17,7 +17,7 @@ const click = (action: Record<string, unknown>) => ({
     JSON.stringify({
       type: 'block_actions',
       response_url: RESPONSE_URL,
-      actions: [action],
+      actions: [{ action_ts: '1700000001.000200', ...action }],
       channel: { id: 'C123' },
       user: { id: 'U123' },
       message: { ts: '1700000000.000100' },
@@ -60,24 +60,34 @@ describe('handleInteractiveRequest', () => {
     )
   })
 
-  it('leaves the message as it is after a click on a button another sender rendered, and still tells the bot', async () => {
-    const client = createClient()
-    const action = {
-      type: 'button',
-      action_id: 'bot_request_approve',
-      value: 'steering:approve:req_1',
-      text: { text: 'Approve' },
+  it.each([
+    [
+      'a button',
+      { type: 'button', action_id: 'bot_request_approve', value: 'steering:approve:req_1', text: { text: 'Approve' } },
+      { text: 'Approve', value: 'steering:approve:req_1' },
+      'bot_request_approve',
+    ],
+    [
+      'a text field',
+      { type: 'plain_text_input', action_id: 'bot_request_answer_input', value: 'Pro Plan' },
+      { text: 'Pro Plan', value: 'Pro Plan' },
+      'bot_request_answer_input',
+    ],
+  ])(
+    'leaves the message as it is after %s another sender rendered, and tells the bot which element and which click',
+    async (_name, action, payload, actionId) => {
+      const client = createClient()
+
+      await handleInteractiveRequest({ req: click(action), client, logger: mockedLogger } as any)
+
+      expect(post).not.toHaveBeenCalled()
+      expect(client.getOrCreateMessage).toHaveBeenCalledWith({
+        tags: { ts: '1700000000.000100', userId: 'U123', channelId: 'C123', actionId, actionTs: '1700000001.000200' },
+        type: 'text',
+        payload,
+        userId: 'user_1',
+        conversationId: 'conv_1',
+      })
     }
-
-    await handleInteractiveRequest({ req: click(action), client, logger: mockedLogger } as any)
-
-    expect(post).not.toHaveBeenCalled()
-    expect(client.getOrCreateMessage).toHaveBeenCalledWith({
-      tags: { ts: '1700000000.000100', userId: 'U123', channelId: 'C123' },
-      type: 'text',
-      payload: { text: 'Approve', value: 'steering:approve:req_1' },
-      userId: 'user_1',
-      conversationId: 'conv_1',
-    })
-  })
+  )
 })
