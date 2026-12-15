@@ -28,8 +28,6 @@ export const REQUIRED_SLACK_SCOPES = [
   'users:read.email',
 ]
 
-export const REQUESTED_SLACK_SCOPES = [...REQUIRED_SLACK_SCOPES]
-
 export const register: bp.IntegrationProps['register'] = async ({ client, ctx, logger }) => {
   logger.forBot().debug('Registering Slack integration')
 
