@@ -39,6 +39,19 @@ describe('tools typings', () => {
     expect(typings).toMatch(/\[key: string\]: \{\s*color\?: string/)
   })
 
+  it('keeps named fields valid when their type differs from the catchall', async () => {
+    const tool = new Tool({
+      name: 'update_page',
+      input: z.object({ page_id: z.string(), archived: z.boolean() }).catchall(z.object({ title: z.string() })),
+      handler: async () => null,
+    })
+
+    const typings = await tool.getTypings()
+
+    expect(typings).toMatch(/\[key: string\]: \{\s*title: string\s*\} \| string \| boolean/)
+    expect(typings).toContain('Keys other than page_id, archived take:')
+  })
+
   it('does not add an index signature to strict objects', async () => {
     const tool = new Tool({
       name: 'read',
