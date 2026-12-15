@@ -961,13 +961,19 @@ export class Context implements Serializable<Context.JSON> {
     }
 
     // Matched by content, since an onIterationStart hook may have replaced the messages with copies
-    const history = (lastIteration.builtMessages ?? lastIteration.messages).filter(
-      (message) =>
-        !previousStateMessage ||
-        message.role !== previousStateMessage.role ||
-        message.content !== previousStateMessage.content
-    )
-    if (previousLastMessage) {
+    const appendOnly = parameters.components.length === 0
+    const isPreviousState = (message: LLMzPrompts.Message) =>
+      !!previousStateMessage &&
+      message.role === previousStateMessage.role &&
+      message.content === previousStateMessage.content
+    const history = (lastIteration.builtMessages ?? lastIteration.messages)
+      .filter((message) => appendOnly || !isPreviousState(message))
+      .map((message) =>
+        appendOnly && isPreviousState(message) && typeof message.content === 'string'
+          ? { ...message, content: wrapContent(stripTruncationTags(message.content), { preserve: 'top', flex: 4 }) }
+          : message
+      )
+    if (previousLastMessage && !appendOnly) {
       history[history.length - 1] = previousLastMessage
     }
 

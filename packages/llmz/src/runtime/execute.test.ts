@@ -25,6 +25,7 @@ import { qwenProtocolFailures } from './fixtures/qwen-protocol-failures.js'
 import { executeContext } from './execute.js'
 import { MAX_RESULT_CHARS } from '../prompts/result-budget.js'
 import { getTokenizer } from '../utils.js'
+import { truncateWrappedContent } from '../truncator.js'
 
 /**
  * What a request adds after the model's last reply: the newest message and, between the first and last iterations,
@@ -961,13 +962,16 @@ await record({ token: "\u25a0end" })
       expect(String(lastMessage.content).lastIndexOf('■end')).toBeGreaterThan(
         String(lastMessage.content).indexOf('</execution_budget>')
       )
+      const sentStates = chat ? 1 : index + 1
       for (const message of iteration.messages.slice(0, -1)) {
-        expect(String(message.content)).not.toMatch(/<execution_status>|<execution_budget /)
+        if (chat) expect(String(message.content)).not.toMatch(/<execution_status>|<execution_budget /)
       }
-      expect(prompt.match(/<execution_status>/g)).toHaveLength(1)
-      expect(prompt.match(/<execution_budget /g)).toHaveLength(1)
-      expect(prompt).toContain(`<execution_budget current="${index + 1}" limit="3" remaining="${2 - index}">`)
-      expect(prompt.includes('LAST ITERATION')).toBe(index === 2)
+      expect(prompt.match(/<execution_status>/g)).toHaveLength(sentStates)
+      expect(prompt.match(/<execution_budget /g)).toHaveLength(sentStates)
+      expect(String(lastMessage.content)).toContain(
+        `<execution_budget current="${index + 1}" limit="3" remaining="${2 - index}">`
+      )
+      expect(String(lastMessage.content).includes('LAST ITERATION')).toBe(index === 2)
       if (index === 2) {
         expect(prompt).toContain('there will be NO further model response')
         expect(prompt).toContain(chat ? 'If the task remains unresolved' : 'Never invent required values')
@@ -1030,11 +1034,14 @@ await record({ token: "\u25a0end" })
       expect(isState(iteration.messages.at(-1)!.content)).toBe(true)
       expect(String(iteration.messages.at(-2)!.content)).not.toContain('<execution_status>')
     }
-    // Only the newest state is ever sent
-    for (const iteration of result.iterations) {
+    for (const [index, iteration] of result.iterations.entries()) {
       expect(
         iteration.messages.filter((message) => String(message.content).includes('<execution_status>'))
-      ).toHaveLength(1)
+      ).toHaveLength(index + 1)
+    }
+    for (const index of [0, 1, 2]) {
+      const sent = [...result.iterations[index]!.messages]
+      expect(result.iterations[index + 1]!.messages.slice(0, sent.length)).toEqual(sent)
     }
   })
 
@@ -1060,7 +1067,7 @@ await record({ token: "\u25a0end" })
     if (result.isError()) expect(String(result.error)).toContain('LLM did not return any text output')
   })
 
-  test('drops the previous execution state even when a hook copies the messages', async () => {
+  test('keeps one copy of each earlier execution state even when a hook copies the messages', async () => {
     const done = new Exit({ name: 'done', description: 'Finish' })
     const result = await executeContext({
       client: new ScriptedNonStreamingCognitive(['■run\nreturn 1', '■run\nreturn 2', '■run\nreturn 3', '■next=done']),
@@ -1069,11 +1076,41 @@ await record({ token: "\u25a0end" })
       onIterationStart: (iteration) => ({ messages: iteration.messages.map((message) => ({ ...message })) }),
     })
     expect(result.isSuccess()).toBe(true)
-    for (const iteration of result.iterations) {
+    for (const [index, iteration] of result.iterations.entries()) {
       expect(
         iteration.messages.filter((message) => String(message.content).includes('<execution_status>'))
-      ).toHaveLength(1)
+      ).toHaveLength(index + 1)
     }
+  })
+
+  test('lets earlier execution states shrink when the prompt runs out of room', async () => {
+    const done = new Exit({ name: 'done', description: 'Finish' })
+    const result = await executeContext({
+      client: new ScriptedNonStreamingCognitive([
+        '■run\nreturn 1',
+        '■run\nreturn 2',
+        '■run\nreturn 3',
+        '■run\nreturn 4',
+        '■next=done',
+      ]),
+      exits: [done],
+      options: { loop: 8 },
+    })
+    expect(result.isSuccess()).toBe(true)
+    const built = result.iterations[3]!.builtMessages!
+    const sent = result.iterations[3]!.messages
+    const isEarlierState = (message: { content: unknown }, index: number, list: unknown[]) =>
+      index < list.length - 1 && String(message.content).includes('<execution_status>')
+    const earlierSent = sent.filter(isEarlierState)
+    expect(earlierSent.length).toBeGreaterThan(0)
+    for (const state of earlierSent) {
+      expect(result.iterations.some((iteration) => iteration.messages.at(-1)?.content === state.content)).toBe(true)
+    }
+    const count = (list: { content: unknown }[]) =>
+      list.reduce((sum, message) => sum + getTokenizer().count(String(message.content)), 0)
+    const tokenLimit = count(sent) - Math.floor(count(earlierSent) / 2)
+    const tight = truncateWrappedContent({ messages: built, tokenLimit })
+    expect(count(tight)).toBeLessThanOrEqual(tokenLimit)
   })
 
   test('sends every earlier message unchanged in the next request between the first and last iterations', async () => {
