@@ -9,9 +9,10 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - uses: pnpm/action-setup@v4 # uses the version from package.json
+    # pnpm version comes from packageManager in package.json
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
-    - uses: actions/setup-node@v6
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
         node-version-file: '.tool-versions'
         package-manager-cache: false
@@ -26,7 +27,7 @@ runs:
       run: pnpm i --frozen-lockfile
 
     - name: Cache Turbo
-      uses: actions/cache@v5
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: |
           .turbo

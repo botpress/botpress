@@ -11,3 +11,8 @@ minimumReleaseAge: 10080 # 7 days
 minimumReleaseAgeExclude:
   - '@bpinternal/*'
   - '@botpress/*'
+
+overrides:
+  # @bpinternal/opapi pins axios to exactly 1.7.8, even in its latest release (3.0.0).
+  # Drop this once opapi ships with a fixed axios.
+  '@bpinternal/opapi>axios': '1.22.0'

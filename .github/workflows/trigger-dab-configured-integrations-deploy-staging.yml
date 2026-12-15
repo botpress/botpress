@@ -43,7 +43,7 @@ jobs:
     outputs:
       matrix: ${{ steps.integrations.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
       - id: integrations
@@ -62,7 +62,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
 
@@ -70,13 +70,13 @@ jobs:
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - uses: aws-actions/configure-aws-credentials@v3
+      - uses: aws-actions/configure-aws-credentials@50ac8dd1e1b10d09dac7b8727528b91bed831ac0 # v3.0.2
         with:
           role-session-name: container_pusher
           role-to-assume: arn:aws:iam::986677156374:role/actions/build/container_pusher
           aws-region: us-east-1
 
-      - uses: aws-actions/amazon-ecr-login@v1
+      - uses: aws-actions/amazon-ecr-login@5a88a04c91d5c6f97aae0d9be790e64d9b1d47b7 # v1.7.1
         id: ecr
         with:
           mask-password: true
@@ -121,12 +121,12 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         if: steps.image.outputs.exists != 'true'
 
       - name: Build and push ${{ matrix.integration }} image
         if: steps.image.outputs.exists != 'true'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           file: ./Dockerfile
           context: .
@@ -186,7 +186,7 @@ jobs:
     steps:
       - name: Acquire a short-lived access token
         id: app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PRIVATE_DEPLOYS_APP_CLIENT_ID }}
           private-key: ${{ secrets.PRIVATE_DEPLOYS_PRIVATE_KEY }}
@@ -194,7 +194,7 @@ jobs:
           repositories: private-deploys
 
       - name: Dispatch private integration deploy
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           INTEGRATION_MATRIX: ${{ needs.prepare.outputs.matrix }}
         with:

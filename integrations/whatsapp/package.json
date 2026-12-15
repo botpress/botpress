@@ -14,9 +14,9 @@
     "@botpress/sdk": "workspace:*",
     "@botpress/sdk-addons": "workspace:*",
     "awesome-phonenumber": "^7.5.0",
-    "axios": "^1.6.2",
+    "axios": "^1.22.0",
     "marked": "^15.0.1",
-    "preact": "^10.26.6",
+    "preact": "^10.29.8",
     "preact-render-to-string": "^6.5.13",
     "whatsapp-api-js": "^6.3.0"
   },

@@ -9,10 +9,10 @@
   "dependencies": {
     "@botpress/client": "workspace:*",
     "@botpress/sdk": "workspace:*",
-    "axios": "^1.13.6",
-    "fast-xml-parser": "^5.4.2",
-    "lodash": "^4.17.21",
-    "nanoid": "^5.1.5"
+    "axios": "^1.22.0",
+    "fast-xml-parser": "^5.12.1",
+    "lodash": "^4.18.1",
+    "nanoid": "^5.1.16"
   },
   "devDependencies": {
     "@botpress/cli": "workspace:*",

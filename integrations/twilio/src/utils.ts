@@ -54,8 +54,9 @@ export async function getTwilioMediaMetadata(
       },
     })
 
-    const mimeType = headResponse.headers['content-type'] || 'application/octet-stream'
-    const fileSize = parseInt(headResponse.headers['content-length'] || '0', 10)
+    const contentType = headResponse.headers['content-type']
+    const mimeType = typeof contentType === 'string' && contentType ? contentType : 'application/octet-stream'
+    const fileSize = parseInt(String(headResponse.headers['content-length'] || '0'), 10)
 
     // Try to extract filename from content-disposition header
     let fileName: string | undefined

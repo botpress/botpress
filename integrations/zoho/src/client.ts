@@ -280,9 +280,10 @@ export class ZohoApi {
         responseType: 'arraybuffer',
       })
 
-      const contentType = response.headers['content-type'] || 'application/octet-stream'
+      const contentType = response.headers['content-type']
+      const type = typeof contentType === 'string' && contentType ? contentType : 'application/octet-stream'
 
-      return new Blob([response.data], { type: contentType })
+      return new Blob([response.data], { type })
     } catch (error) {
       logger.forBot().error('Error downloading the file:', error)
       throw error

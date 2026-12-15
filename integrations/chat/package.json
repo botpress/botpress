@@ -9,7 +9,7 @@
     "test": "vitest --run"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.564.0",
+    "@aws-sdk/client-dynamodb": "^3.1186.0",
     "@botpress/sdk": "workspace:*",
     "@bpinternal/pingrip": "0.1.1",
     "@opentelemetry/api": "1.9.0",
@@ -20,13 +20,13 @@
     "@opentelemetry/resources": "1.27.0",
     "@opentelemetry/sdk-trace-base": "1.27.0",
     "@opentelemetry/sdk-trace-node": "1.27.0",
-    "ajv": "^8.12.0",
-    "axios": "1.2.5",
+    "ajv": "^8.20.0",
+    "axios": "1.22.0",
     "jsonwebtoken": "^9.0.2",
-    "lodash": "^4.17.21",
+    "lodash": "^4.18.1",
     "prom-client": "^15.1.3",
-    "qs": "^6.11.0",
-    "uuid": "^9.0.0"
+    "qs": "^6.17.1",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "@botpress/chat-api": "workspace:*",

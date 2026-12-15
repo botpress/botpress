@@ -14,8 +14,8 @@
     "@botpress/common": "workspace:*",
     "@botpress/sdk": "workspace:*",
     "@botpress/sdk-addons": "workspace:*",
-    "axios": "^1.7.9",
-    "preact": "^10.26.6",
+    "axios": "^1.22.0",
+    "preact": "^10.29.8",
     "preact-render-to-string": "^6.5.13",
     "sunshine-conversations-client": "^9.12.0"
   },

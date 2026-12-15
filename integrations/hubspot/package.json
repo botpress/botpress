@@ -15,7 +15,7 @@
     "@botpress/common": "workspace:*",
     "@botpress/sdk": "workspace:*",
     "@hubspot/api-client": "^13.1.0",
-    "preact": "^10.26.6",
+    "preact": "^10.29.8",
     "preact-render-to-string": "^6.5.13"
   },
   "devDependencies": {
