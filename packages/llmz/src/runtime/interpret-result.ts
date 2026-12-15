@@ -19,7 +19,10 @@ const isConfirmation = ({ input, output }: { input: unknown; output: unknown }):
   const echoesInput = values.some((value) => inputValues.includes(value))
   return values.every(
     (value) =>
-      value === null || typeof value === 'boolean' || inputValues.includes(value) || (echoesInput && typeof value === 'number')
+      value === null ||
+      typeof value === 'boolean' ||
+      inputValues.includes(value) ||
+      (echoesInput && typeof value === 'number')
   )
 }
 
