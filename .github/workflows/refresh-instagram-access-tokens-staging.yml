@@ -6,12 +6,15 @@ on:
     - cron: '0 15 1-7 * 2'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   refresh-tokens:
     runs-on: depot-ubuntu-22.04-8
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup
         uses: ./.github/actions/setup
         with:

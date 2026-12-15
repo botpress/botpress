@@ -19,7 +19,7 @@ runs:
   steps:
     - name: Generate a token
       id: generate-token
-      uses: actions/create-github-app-token@v2
+      uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
       with:
         app-id: ${{ inputs.sync_secret_app_id }}
         private-key: ${{ inputs.sync_secret_app_private_key }}

@@ -11,14 +11,13 @@ on:
 
 permissions:
   actions: read
-  id-token: write
   contents: read
 
 jobs:
   deploy-production:
     runs-on: depot-ubuntu-22.04-8
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup
         uses: ./.github/actions/setup
       - name: Deploy Interfaces
