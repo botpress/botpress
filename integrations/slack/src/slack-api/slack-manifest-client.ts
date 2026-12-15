@@ -1,7 +1,7 @@
 import { z, RuntimeError } from '@botpress/sdk'
 import * as SlackWebClient from '@slack/web-api'
 import { states } from 'definitions'
-import { REQUIRED_SLACK_SCOPES } from '../setup'
+import { REQUESTED_SLACK_SCOPES } from '../setup'
 import { surfaceSlackErrors } from './error-handling'
 import * as bp from '.botpress'
 
@@ -226,7 +226,7 @@ export const buildSlackAppManifest = (webhookUrl: string, redirectUri: string, a
   },
   oauth_config: {
     scopes: {
-      bot: REQUIRED_SLACK_SCOPES,
+      bot: REQUESTED_SLACK_SCOPES,
     },
     redirect_urls: [redirectUri],
     token_management_enabled: true,
