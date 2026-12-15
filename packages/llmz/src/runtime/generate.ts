@@ -44,6 +44,36 @@ const assertSuccessfulGeneration = (metadata: CognitiveMetadata) => {
   }
 }
 
+const EMPTY_REPLY_RETRIES = 2
+
+const EMPTY_REPLY_NUDGE =
+  'Your last reply was empty, so nothing ran. Reply now with ■ blocks. Do not copy long passages of text from earlier results into your reply: work with the values your code stored in variables.'
+
+const withEmptyReplyNudge = (messages: LLMzPrompts.Message[]): LLMzPrompts.Message[] => {
+  const last = messages.at(-1)
+  if (last?.role === 'user' && typeof last.content === 'string') {
+    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n${EMPTY_REPLY_NUDGE}` }]
+  }
+  return [...messages, { role: 'user', content: EMPTY_REPLY_NUDGE }]
+}
+
+const withEarlierAttempts = (last: CognitiveMetadata, earlier: CognitiveMetadata[]): CognitiveMetadata => {
+  const all = [...earlier, last]
+  const sum = (pick: (metadata: CognitiveMetadata) => number) =>
+    all.reduce((total, metadata) => total + pick(metadata), 0)
+  return {
+    ...last,
+    cost: sum((metadata) => metadata.cost ?? metadata.usage.inputCost + metadata.usage.outputCost),
+    usage: {
+      ...last.usage,
+      inputTokens: sum((metadata) => metadata.usage.inputTokens),
+      outputTokens: sum((metadata) => metadata.usage.outputTokens),
+      inputCost: sum((metadata) => metadata.usage.inputCost),
+      outputCost: sum((metadata) => metadata.usage.outputCost),
+    },
+  }
+}
+
 /**
  * Cognitive sends usage only in the final chunk, which is never read when the
  * stream is closed early. Estimate it from the messages sent and the output.
@@ -206,6 +236,7 @@ export const generateCode = async ({
   }
 
   let responseMetadata: CognitiveMetadata | undefined
+  let finalInputTokens: number | undefined
   let usageEstimated = false
   let raw: string
   let assistantResponse: ParsedAssistantResponse
@@ -473,9 +504,17 @@ export const generateCode = async ({
 
     controller.signal.throwIfAborted()
   } else {
-    const response = await cognitive.generateText(input, { signal: controller.signal }).catch((thrown: unknown) => {
-      throw new CognitiveError(`LLM generation failed: ${getErrorMessage(thrown)}`)
-    })
+    const generate = async (request: typeof input) =>
+      await cognitive.generateText(request, { signal: controller.signal }).catch((thrown: unknown) => {
+        throw new CognitiveError(`LLM generation failed: ${getErrorMessage(thrown)}`)
+      })
+    let response = await generate(input)
+    const earlier: CognitiveMetadata[] = []
+    for (let retry = 0; retry < EMPTY_REPLY_RETRIES && !response.error && !response.output; retry++) {
+      controller.signal.throwIfAborted()
+      earlier.push(response.metadata)
+      response = await generate({ ...input, messages: withEmptyReplyNudge(messages) })
+    }
 
     controller.signal.throwIfAborted()
 
@@ -486,7 +525,8 @@ export const generateCode = async ({
       throw new CognitiveError('LLM did not return any text output')
     }
 
-    responseMetadata = response.metadata
+    responseMetadata = withEarlierAttempts(response.metadata, earlier)
+    finalInputTokens = response.metadata.usage.inputTokens
     assertSuccessfulGeneration(responseMetadata)
     raw = response.output
     assistantResponse = ctx.version.parseAssistantResponse(raw, responseMetadata.stopReason)
@@ -523,7 +563,7 @@ export const generateCode = async ({
   }
 
   if (!usageEstimated) {
-    iteration.providerTokenRatio = measureProviderTokenRatio(messages, usage.inputTokens)
+    iteration.providerTokenRatio = measureProviderTokenRatio(messages, finalInputTokens ?? usage.inputTokens)
   }
 
   if (iteration.tokens) {

@@ -1038,6 +1038,28 @@ await record({ token: "\u25a0end" })
     }
   })
 
+  test('asks the model again when it returns no text', async () => {
+    const done = new Exit({ name: 'done', description: 'Finish' })
+    const result = await executeContext({
+      client: new ScriptedNonStreamingCognitive(['■run\nreturn 1', '', '■next=done']),
+      exits: [done],
+      options: { loop: 3 },
+    })
+    expect(result.isSuccess()).toBe(true)
+    expect(result.iterations).toHaveLength(2)
+  })
+
+  test('fails when the model keeps returning no text', async () => {
+    const done = new Exit({ name: 'done', description: 'Finish' })
+    const result = await executeContext({
+      client: new ScriptedNonStreamingCognitive(['■run\nreturn 1', '', '', '']),
+      exits: [done],
+      options: { loop: 3 },
+    })
+    expect(result.isError()).toBe(true)
+    if (result.isError()) expect(String(result.error)).toContain('LLM did not return any text output')
+  })
+
   test('drops the previous execution state even when a hook copies the messages', async () => {
     const done = new Exit({ name: 'done', description: 'Finish' })
     const result = await executeContext({
