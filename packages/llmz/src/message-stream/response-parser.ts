@@ -9,6 +9,8 @@ import type { Diagnostic, MessageStreamEvent, ParsedItem } from './types.js'
  */
 export const MAX_PREAMBLE_LENGTH = 8_000
 
+const START_COMMANDS = ['■run', '■next']
+
 /** Text a model may write after ■end before the rest of its stream is ignored. */
 export const MAX_TRAILER_LENGTH = 2_000
 
@@ -88,6 +90,15 @@ export class ResponseParser {
         } else if (char === '\n' && trimmed === '■start') {
           this._mode = 'framed'
           this._prefix = ''
+        } else if (!this._prefixDiagnostics.length && START_COMMANDS.includes(this._prefix)) {
+          this._mode = 'framed'
+          forward += this._prefix
+          this._prefix = ''
+        } else if (
+          !this._prefixDiagnostics.length &&
+          START_COMMANDS.some((command) => command.startsWith(this._prefix))
+        ) {
+          continue
         } else if (
           !'■start'.startsWith(this._prefix) &&
           !/^■start[ \t\r]*$/.test(this._prefix) &&
