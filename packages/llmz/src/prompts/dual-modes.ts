@@ -314,9 +314,31 @@ Do not add ■next after return. To finish instead, choose an exit from the avai
   }
 }
 
+const REPEAT_NOTICE_AT = 3
+
+const FINISH_NOTICE_AT = 6
+
+const repeatedErrorNotice = (count: number | undefined): string | undefined => {
+  if (count === undefined || count < REPEAT_NOTICE_AT) {
+    return undefined
+  }
+  if (count >= FINISH_NOTICE_AT) {
+    return `This kind of error has now happened in ${count} of your recent responses. Stop retrying it: finish now with an exit that states what failed and what was done.`
+  }
+  return `This kind of error has now happened in ${count} of your recent responses. Do not send another variant of the same code. Return and read what the error points to (the table, column, file or value it names) and change the approach; if the task cannot be done, finish with an exit that says what failed.`
+}
+
+const repeatedCodeNotice = (count: number | undefined): string | undefined => {
+  if (count === undefined || count < REPEAT_NOTICE_AT) {
+    return undefined
+  }
+  return `You have run the same code in ${count} responses in a row and it returned the same kind of result. Do not run it again: use the result you have, or try a different approach.`
+}
+
 const getCodeExecutionErrorMessage = async (
   props: LLMzPrompts.CodeExecutionErrorProps
 ): Promise<LLMzPrompts.Message> => {
+  const errorNotice = repeatedErrorNotice(props.repeatCount)
   return {
     role: 'user',
     content: `
@@ -332,7 +354,7 @@ ${wrapContent(boundStackTrace(props.stacktrace, props.message), { flex: 6, prese
 \`\`\`
 
 ${props.variables ? `Variables preserved from execution:\n${wrapContent(inspectWithinBudget(props.variables, ERROR_VARIABLES_CHARS), { preserve: 'top' })}` : ''}
-${props.toolCalls ? `Tool results from this attempt (including parallel calls):\n${wrapContent(inspectToolCallsWithinBudget(props.toolCalls, ERROR_TOOL_CALLS_CHARS), { preserve: 'top' })}` : ''}
+${props.toolCalls ? `Tool results from this attempt (including parallel calls):\n${wrapContent(inspectToolCallsWithinBudget(props.toolCalls, ERROR_TOOL_CALLS_CHARS), { preserve: 'top' })}` : ''}${errorNotice ? `\n${errorNotice}` : ''}
 
 If the task sets a tool-attempt limit, count actual calls across ALL previous responses, including the call that just failed. The initial call counts as one attempt; retries use the remaining attempts. Invalid code that called no tool is not a tool attempt. If the limit is reached, DO NOT call the tool again; finish with the available outcome. Do not invent a tool-attempt limit when none was assigned. Always respect the generation budget separately.
 Otherwise, resume at the FAILED operation; do not restart the whole code block. Reuse preserved data instead of repeating successful reads or side effects. For a temporary failure, retry the failed operation when attempts remain; for invalid code or inputs, correct the cause first. Then continue the remaining work. ${props.isChatEnabled === false ? 'If completion is blocked, use an available exit to report the outcome according to the assigned task.' : recoveryReminder}
@@ -350,6 +372,7 @@ const interruptedHint =
 
 const getThinkingMessage = async (props: LLMzPrompts.ThinkingProps): Promise<LLMzPrompts.Message> => {
   const format = { fullPreviewHeader: true }
+  const codeNotice = repeatedCodeNotice(props.repeatCount)
   // A tool's ThinkSignal context (e.g. knowledge search passages) is curated by the tool and kept whole;
   // values returned by generated code are bounded to the result budget.
   const context = props.interrupted
@@ -377,7 +400,7 @@ Reason: ${props.reason || 'Code execution returned a value'}
 Context:
 ${wrapContent(context, { preserve: 'top' })}
 -------------------
-${toolCalls}
+${toolCalls}${codeNotice ? `${codeNotice}\n` : ''}
 ${resultDecodingHint}
 
 Continue with a new response using ■ blocks. ${props.interrupted ? interruptedHint : 'Do not re-run successful code or tools. An empty result is normal for tools that return no value; it does NOT mean execution failed. Do not repeat reads just to verify these successful operations. Use the available results; if the task is complete, finish with an available exit.'} A successful search with NO matches has not answered the question: run a refined query when it could help. A different query is new work, not a repeat of the successful call. Keep internal deliberation private.

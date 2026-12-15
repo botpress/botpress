@@ -685,6 +685,46 @@ export namespace Context {
   }
 }
 
+const normalizeForRepeat = (text: string): string =>
+  text
+    .replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '_')
+    .replace(/\b[\w$]*[._][\w$.]*\b/g, '_')
+    .replace(/\d+/g, '0')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const ERROR_WINDOW = 8
+
+const LITERAL_OR_WHITESPACE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\s+/g
+
+const normalizeCodeWhitespace = (code: string): string =>
+  code.replace(LITERAL_OR_WHITESPACE, (_match, literal: string | undefined) => literal ?? ' ').trim()
+
+const countRecent = (iterations: readonly Iteration[], key: (iteration: Iteration) => string | undefined): number => {
+  const last = iterations.at(-1)
+  const target = last ? key(last) : undefined
+  if (target === undefined) {
+    return 0
+  }
+  return iterations.slice(-ERROR_WINDOW).filter((iteration) => key(iteration) === target).length
+}
+
+const countRepeats = (iterations: readonly Iteration[], key: (iteration: Iteration) => string | undefined): number => {
+  const last = iterations.at(-1)
+  const target = last ? key(last) : undefined
+  if (target === undefined) {
+    return 0
+  }
+  let count = 0
+  for (let index = iterations.length - 1; index >= 0; index--) {
+    if (key(iterations[index]!) !== target) {
+      break
+    }
+    count++
+  }
+  return count
+}
+
 export class Context implements Serializable<Context.JSON> {
   public id: string
 
@@ -950,6 +990,13 @@ export class Context implements Serializable<Context.JSON> {
           maxResultChars: this.maxResultChars,
           toolCalls: lastIteration.status.thinking_requested.heldExit ? getToolCalls(lastIteration) : undefined,
           toolCallsVariable: lastIteration.status.thinking_requested.toolCallsVariable,
+          repeatCount: countRepeats(this.iterations, (iteration) =>
+            iteration.status.type === 'thinking_requested' &&
+            !iteration.status.thinking_requested.interrupted &&
+            iteration.code
+              ? normalizeCodeWhitespace(iteration.code)
+              : undefined
+          ),
         }),
       ])
     }
@@ -1001,6 +1048,11 @@ export class Context implements Serializable<Context.JSON> {
           toolCalls: getToolCalls(lastIteration),
           message: lastIteration.status.execution_error.message,
           stacktrace: lastIteration.status.execution_error.stack,
+          repeatCount: countRecent(this.iterations, (iteration) =>
+            iteration.status.type === 'execution_error'
+              ? normalizeForRepeat(iteration.status.execution_error.message)
+              : undefined
+          ),
         }),
       ])
     }
