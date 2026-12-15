@@ -263,7 +263,8 @@ declare const ${schema.identifier}: ${typings};${closingTag}`)
           z.is.zuiType(named) ? sUnwrapZodRecursive(named, newOptions) : 'unknown'
         )
       )
-      const indexValue = [...new Set([value, ...namedValues])].join(' | ')
+      const anyOptional = Object.values(schema.shape).some((named) => z.is.zuiOptional(named))
+      const indexValue = [...new Set([value, ...namedValues, ...(anyOptional ? ['undefined'] : [])])].join(' | ')
       const otherKeys = namedKeys.length > 0 ? `Keys other than ${namedKeys.join(', ')} take: ${value}` : undefined
       const valueDescription = getMultilineComment([catchall.description, otherKeys].filter(Boolean).join('\n'))
       props.push(`${valueDescription}[key: string]: ${indexValue}`)

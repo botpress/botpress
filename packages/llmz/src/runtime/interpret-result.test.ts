@@ -432,6 +432,76 @@ describe('interpretVMResult', () => {
       expect(iteration.status).toMatchObject({ type: 'exit_success', exit_success: { exit_name: 'done' } })
     })
 
+    test('applies the exit when a write repeats its input with a byte count', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'written' } },
+        toolOutputs: [{ path: 'answer.txt', bytesWritten: 48 }],
+        toolInput: { path: 'answer.txt', content: 'x' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ type: 'exit_success', exit_success: { exit_name: 'done' } })
+    })
+
+    test('applies the exit when the data was read before the last confirmed write', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'written' } },
+        toolOutputs: [{ content: 'hello' }, { path: 'answer.txt', bytesWritten: 5 }],
+        toolInput: { path: 'answer.txt' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ type: 'exit_success', exit_success: { exit_name: 'done' } })
+    })
+
+    test('holds the exit back when data was read before a write that returned no rows', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'created' } },
+        toolOutputs: [{ rows: [{ id: 1 }] }, { rows: null }],
+        toolInput: { sql: 'x' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
+    test('holds the exit back when data was read after the last write', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'written' } },
+        toolOutputs: [{ path: 'answer.txt', bytesWritten: 5 }, { content: 'hello' }],
+        toolInput: { path: 'answer.txt' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
+    test('holds the exit back when a read repeats its input with a count', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'none' } },
+        toolOutputs: [{ id: 'A1', count: 0 }],
+        toolInput: { id: 'A1' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
+    test('holds the exit back when the write after a read reports a failure', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'written' } },
+        toolOutputs: [{ content: 'hello' }, { path: 'answer.txt', success: false }],
+        toolInput: { path: 'answer.txt' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
+    test('holds the exit back when a tool returns only numbers it was not given', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: '3' } },
+        toolOutputs: [{ total: 3, pages: 1 }],
+        toolInput: { query: 'x' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
     test('applies the exit when the code made no tool calls', async () => {
       const iteration = await interpret({
         next: { name: 'done', props: { answer: 'rows' } },
