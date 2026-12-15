@@ -94,10 +94,12 @@ export namespace LLMzPrompts {
     toolCalls?: unknown
     message: string
     stacktrace: string
+    repeatCount?: number
   }
 
   export type ThinkingProps = {
     isChatEnabled?: boolean
+    repeatCount?: number
     interrupted?: boolean
     reason?: string
     variables: unknown

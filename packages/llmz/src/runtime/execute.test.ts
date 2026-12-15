@@ -2833,6 +2833,80 @@ await record({ token: "\u25a0end" })
     expect(exitController).toBe(traceController)
   })
 
+  describe('repeated errors and code', () => {
+    const done = new Exit({ name: 'done', description: 'Finish' })
+
+    test('counts the same kind of error among recent responses, even when they alternate', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive([
+          '■run\nconst m = {}\nreturn m.manager_name.length',
+          '■run\nreturn 1',
+          '■run\nconst m = {}\nreturn m.name.length',
+          '■run\nreturn 2',
+          '■run\nconst m = {}\nreturn m.first_name.length',
+          '■next=done',
+        ]),
+        exits: [done],
+        options: { loop: 7 },
+      })
+      expect(latestPrompt(result.iterations[1]!)).not.toContain('kind of error has now happened')
+      expect(latestPrompt(result.iterations[3]!)).not.toContain('kind of error has now happened')
+      expect(latestPrompt(result.iterations[5]!)).toContain(
+        'This kind of error has now happened in 3 of your recent responses'
+      )
+    })
+
+    test('tells the model to change approach after the same kind of error three times', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive([
+          '■run\nconst m = {}\nreturn m.manager_name.length',
+          '■run\nconst m = {}\nreturn m.first_name.length',
+          '■run\nconst m = {}\nreturn m.name_x.length',
+          '■next=done',
+        ]),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[2]!)).not.toContain('kind of error has now happened')
+      expect(latestPrompt(result.iterations[3]!)).toContain(
+        'This kind of error has now happened in 3 of your recent responses'
+      )
+    })
+
+    test('tells the model not to run the same code a third time', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive(['■run\nreturn 1', '■run\nreturn 1', '■run\nreturn  1', '■next=done']),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[2]!)).not.toContain('same code in')
+      expect(latestPrompt(result.iterations[3]!)).toContain('You have run the same code in 3 responses in a row')
+    })
+
+    test('does not flag code whose strings differ only in whitespace', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive([
+          '■run\nreturn "a b"',
+          '■run\nreturn "a  b"',
+          '■run\nreturn "a   b"',
+          '■next=done',
+        ]),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[3]!)).not.toContain('same code in')
+    })
+
+    test('does not flag code that only changes a quoted value', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive(['■run\nreturn "a"', '■run\nreturn "b"', '■run\nreturn "c"', '■next=done']),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[3]!)).not.toContain('same code in')
+    })
+  })
+
   test('an unknown ■next exit yields exit_error and retries', async () => {
     const done = new Exit({ name: 'done', description: 'Task completed' })
     const client = new ScriptedCognitive(['■next=nonexistent', '■next=done'])
