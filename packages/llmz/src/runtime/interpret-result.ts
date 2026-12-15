@@ -15,8 +15,21 @@ const isConfirmation = ({ input, output }: { input: unknown; output: unknown }):
     return false
   }
   const inputValues = typeof input === 'object' && input !== null ? Object.values(input) : []
-  return Object.values(output).every(
-    (value) => value === null || typeof value === 'boolean' || inputValues.includes(value)
+  const values = Object.values(output)
+  const echoesInput = values.some((value) => inputValues.includes(value))
+  return values.every(
+    (value) =>
+      value === null || typeof value === 'boolean' || inputValues.includes(value) || (echoesInput && typeof value === 'number')
+  )
+}
+
+const isNamedConfirmation = (call: { input: unknown; output: unknown }): boolean => {
+  const inputValues = typeof call.input === 'object' && call.input !== null ? Object.values(call.input) : []
+  return (
+    isConfirmation(call) &&
+    typeof call.output === 'object' &&
+    call.output !== null &&
+    Object.values(call.output).some((value) => value !== null && inputValues.includes(value))
   )
 }
 
@@ -137,18 +150,17 @@ export const interpretVMResult = async ({
   // Exit fields written before a tool returned data were guessed without seeing it: hold the exit back
   // so the model checks them against the results, unless no further response is possible.
   // A write's confirmation (like `{ source, destination, moved: true }`) adds nothing new, so it doesn't count as data.
+  const returnedOutputs = iteration.traces.flatMap((trace) =>
+    trace.type === 'tool_call' && trace.success && trace.output !== undefined && !(trace.output instanceof ThinkSignal)
+      ? [{ input: trace.input, output: trace.output }]
+      : []
+  )
+  const lastConfirmation = returnedOutputs.map(isNamedConfirmation).lastIndexOf(true)
   const exitWrittenBeforeData =
     canDeferExit &&
     !!iteration.next &&
     Object.keys(iteration.next.props).length > 0 &&
-    iteration.traces.some(
-      (trace) =>
-        trace.type === 'tool_call' &&
-        trace.success &&
-        trace.output !== undefined &&
-        !(trace.output instanceof ThinkSignal) &&
-        !isConfirmation(trace)
-    )
+    returnedOutputs.slice(lastConfirmation + 1).some((trace) => !isConfirmation(trace))
 
   if (iteration.next && !codeRequestsInspection && !exitWrittenBeforeData) {
     await applyNextExit({ iteration, controller, onExit })
