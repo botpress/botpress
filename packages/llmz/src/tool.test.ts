@@ -22,6 +22,33 @@ describe('tools typings', () => {
     expect(typings).toMatchInlineSnapshot(`"declare function add(args: { a: number; b: number }): Promise<number>"`)
   })
 
+  it('shows the fields an object accepts under any other key', async () => {
+    const tool = new Tool({
+      name: 'update_block',
+      input: z
+        .object({ id: z.string() })
+        .catchall(z.object({ color: z.string().optional() }).describe('Content under the key named by the type'))
+        .describe('Put the content under the block type key'),
+      handler: async () => null,
+    })
+
+    const typings = await tool.getTypings()
+
+    expect(typings).toContain('Put the content under the block type key')
+    expect(typings).toContain('Content under the key named by the type')
+    expect(typings).toMatch(/\[key: string\]: \{\s*color\?: string/)
+  })
+
+  it('does not add an index signature to strict objects', async () => {
+    const tool = new Tool({
+      name: 'read',
+      input: z.object({ id: z.string() }).strict(),
+      handler: async () => null,
+    })
+
+    expect(await tool.getTypings()).not.toContain('[key: string]')
+  })
+
   it('input as array of number', async () => {
     const tool = new Tool({
       name: 'add',
