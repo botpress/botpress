@@ -103,6 +103,30 @@ describe('request budgets', () => {
     expect(await probe.run()).toBeUndefined()
   })
 
+  it('retries an empty reply with a nudge and accepts the next reply', async () => {
+    const probe = fixture('Compute a result')
+    probe.generateText.mockResolvedValueOnce({ ...response(), output: '' }).mockResolvedValue(response())
+    expect(await probe.run()).toBeUndefined()
+    expect(probe.generateText).toHaveBeenCalledTimes(2)
+    expect(probe.generateText.mock.calls[1]?.[0].messages.at(-1)?.content).toContain('Your last reply was empty')
+    expect(probe.generateText.mock.calls[0]?.[0].messages.at(-1)?.content).not.toContain('Your last reply was empty')
+  })
+
+  it('counts the tokens of the empty attempts in the iteration usage', async () => {
+    const probe = fixture('Compute a result')
+    probe.generateText.mockResolvedValueOnce({ ...response(), output: '' }).mockResolvedValue(response())
+    expect(await probe.run()).toBeUndefined()
+    expect(probe.iteration.llm?.usage).toMatchObject({ inputTokens: 20, outputTokens: 20 })
+    expect(probe.iteration.llm?.tokens).toBe(40)
+  })
+
+  it('gives up after repeated empty replies', async () => {
+    const probe = fixture('Compute a result')
+    probe.generateText.mockResolvedValue({ ...response(), output: '' })
+    expect(await probe.run()).toBeInstanceOf(Error)
+    expect(probe.generateText).toHaveBeenCalledTimes(3)
+  })
+
   it('rejects a non-streaming response when the caller aborted during generation', async () => {
     const probe = fixture('Compute a result')
     probe.generateText.mockImplementation(async () => {
