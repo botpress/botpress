@@ -7,11 +7,11 @@ const botId = process.env.CLOUD_BOT_ID
 const apiUrl = process.env.COGNITIVE_API_URL ?? process.env.CLOUD_API_ENDPOINT ?? 'https://api.botpress.cloud'
 
 // Live model output and provider availability can vary; retain the same assertions on every attempt.
-describe.skipIf(!token || !botId)('Cognitive e2e — Mercury 2.5 and service tier', { retry: 2 }, () => {
+describe.skipIf(!token || !botId)('Cognitive e2e — Mercury 3 and service tier', { retry: 2 }, () => {
   const cases = [
     // Mercury requires reasoning and needs room for it before producing the reply.
     {
-      model: 'inception:mercury-2.5',
+      model: 'inception:mercury-3',
       provider: 'inception',
       temperature: 0,
       reasoningEffort: 'low' as const,
