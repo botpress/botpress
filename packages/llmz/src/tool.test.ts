@@ -52,6 +52,16 @@ describe('tools typings', () => {
     expect(typings).toContain('Keys other than page_id, archived take:')
   })
 
+  it('allows undefined in the index signature when a named field is optional', async () => {
+    const tool = new Tool({
+      name: 'tag',
+      input: z.object({ id: z.string().optional() }).catchall(z.number()),
+      handler: async () => null,
+    })
+
+    expect(await tool.getTypings()).toMatch(/\[key: string\]: number \| string \| undefined/)
+  })
+
   it('does not add an index signature to strict objects', async () => {
     const tool = new Tool({
       name: 'read',

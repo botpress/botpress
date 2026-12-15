@@ -9,20 +9,22 @@ import { VMExecutionResult } from '../types.js'
 import { getErrorMessage } from '../utils.js'
 import { ExecutionHooks } from './types.js'
 
+const WRITE_COUNT_KEY = /(written|affected|created|updated|deleted|inserted|modified|removed|moved|changed)$/i
+
 /** An object that only repeats the call's own input plus yes/no flags, as write tools return to confirm what they did */
 const isConfirmation = ({ input, output }: { input: unknown; output: unknown }): boolean => {
   if (typeof output !== 'object' || output === null || Array.isArray(output)) {
     return false
   }
   const inputValues = typeof input === 'object' && input !== null ? Object.values(input) : []
-  const values = Object.values(output)
-  const echoesInput = values.some((value) => inputValues.includes(value))
-  return values.every(
-    (value) =>
+  const entries = Object.entries(output)
+  const echoesInput = entries.some(([, value]) => inputValues.includes(value))
+  return entries.every(
+    ([key, value]) =>
       value === null ||
       typeof value === 'boolean' ||
       inputValues.includes(value) ||
-      (echoesInput && typeof value === 'number')
+      (echoesInput && typeof value === 'number' && WRITE_COUNT_KEY.test(key))
   )
 }
 
@@ -32,6 +34,7 @@ const isNamedConfirmation = (call: { input: unknown; output: unknown }): boolean
     isConfirmation(call) &&
     typeof call.output === 'object' &&
     call.output !== null &&
+    !Object.values(call.output).includes(false) &&
     Object.values(call.output).some((value) => value !== null && inputValues.includes(value))
   )
 }

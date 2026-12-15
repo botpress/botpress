@@ -472,6 +472,26 @@ describe('interpretVMResult', () => {
       expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
     })
 
+    test('holds the exit back when a read repeats its input with a count', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'none' } },
+        toolOutputs: [{ id: 'A1', count: 0 }],
+        toolInput: { id: 'A1' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
+    test('holds the exit back when the write after a read reports a failure', async () => {
+      const iteration = await interpret({
+        next: { name: 'done', props: { answer: 'written' } },
+        toolOutputs: [{ content: 'hello' }, { path: 'answer.txt', success: false }],
+        toolInput: { path: 'answer.txt' },
+        canDeferExit: true,
+      })
+      expect(iteration.status).toMatchObject({ thinking_requested: { heldExit: 'done' } })
+    })
+
     test('holds the exit back when a tool returns only numbers it was not given', async () => {
       const iteration = await interpret({
         next: { name: 'done', props: { answer: '3' } },
