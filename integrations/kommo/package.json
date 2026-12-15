@@ -9,7 +9,7 @@
   "dependencies": {
     "@botpress/client": "workspace:*",
     "@botpress/sdk": "workspace:*",
-    "axios": "^1.13.2"
+    "axios": "^1.22.0"
   },
   "devDependencies": {
     "@botpress/cli": "workspace:*"

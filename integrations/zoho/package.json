@@ -11,9 +11,9 @@
     "@botpress/client": "workspace:*",
     "@botpress/common": "workspace:*",
     "@botpress/sdk": "workspace:*",
-    "axios": "^1.4.0",
-    "form-data": "^4.0.0",
-    "preact": "^10.26.6"
+    "axios": "^1.22.0",
+    "form-data": "^4.0.6",
+    "preact": "^10.29.8"
   },
   "devDependencies": {
     "@botpress/cli": "workspace:*",

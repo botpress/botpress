@@ -111,7 +111,9 @@ class SuncoClient {
   public async downloadAndUploadAttachment(sourceUrl: string, conversationId: string): Promise<string> {
     const response = await axios.get(sourceUrl, { responseType: 'arraybuffer' })
 
-    const contentType = response.headers['content-type'] || 'application/octet-stream'
+    const contentTypeHeader = response.headers['content-type']
+    const contentType =
+      typeof contentTypeHeader === 'string' && contentTypeHeader ? contentTypeHeader : 'application/octet-stream'
     const fileBuffer = Buffer.from(response.data)
     const filename = new URL(sourceUrl).pathname.split('/').pop() || 'file'
 

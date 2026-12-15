@@ -453,7 +453,9 @@ class SuncoClient {
       responseType: 'arraybuffer',
     })
 
-    const contentType = response.headers['content-type'] || 'application/octet-stream'
+    const contentTypeHeader = response.headers['content-type']
+    const contentType =
+      typeof contentTypeHeader === 'string' && contentTypeHeader ? contentTypeHeader : 'application/octet-stream'
     const fileBuffer = Buffer.from(response.data)
 
     // Extract filename from URL or use a default

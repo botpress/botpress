@@ -18,6 +18,6 @@
     "@botpress/cli": "workspace:*",
     "@botpress/common": "workspace:*",
     "@botpress/sdk": "workspace:*",
-    "preact": "^10.26.6"
+    "preact": "^10.29.8"
   }
 }

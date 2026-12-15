@@ -9,7 +9,7 @@
   "dependencies": {
     "@botpress/client": "workspace:*",
     "@botpress/sdk": "workspace:*",
-    "lodash": "^4.17.21"
+    "lodash": "^4.18.1"
   },
   "devDependencies": {
     "@botpress/cli": "workspace:*",
@@ -21,7 +21,7 @@
     "@botpresshub/updatable": "workspace:*",
     "@types/lodash": "^4.14.191",
     "@types/semver": "^7.3.11",
-    "semver": "^7.3.8"
+    "semver": "^7.8.6"
   },
   "bpDependencies": {
     "listable": "../../interfaces/listable",
