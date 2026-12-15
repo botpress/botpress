@@ -5,6 +5,7 @@ import type * as bp from '.botpress'
 
 export const REQUIRED_SLACK_SCOPES = [
   'channels:history',
+  'channels:join',
   'channels:manage',
   'channels:read',
   'chat:write',
@@ -27,14 +28,7 @@ export const REQUIRED_SLACK_SCOPES = [
   'users:read.email',
 ]
 
-/**
- * Scopes requested when authorizing the app, but not enforced at registration so
- * that existing installations keep working until they re-authorize. Operations
- * relying on them check for them individually.
- */
-export const OPTIONAL_SLACK_SCOPES = ['channels:join']
-
-export const REQUESTED_SLACK_SCOPES = [...REQUIRED_SLACK_SCOPES, ...OPTIONAL_SLACK_SCOPES]
+export const REQUESTED_SLACK_SCOPES = [...REQUIRED_SLACK_SCOPES]
 
 export const register: bp.IntegrationProps['register'] = async ({ client, ctx, logger }) => {
   logger.forBot().debug('Registering Slack integration')
