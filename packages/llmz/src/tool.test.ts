@@ -22,6 +22,46 @@ describe('tools typings', () => {
     expect(typings).toMatchInlineSnapshot(`"declare function add(args: { a: number; b: number }): Promise<number>"`)
   })
 
+  it('shows the fields an object accepts under any other key', async () => {
+    const tool = new Tool({
+      name: 'update_block',
+      input: z
+        .object({ id: z.string() })
+        .catchall(z.object({ color: z.string().optional() }).describe('Content under the key named by the type'))
+        .describe('Put the content under the block type key'),
+      handler: async () => null,
+    })
+
+    const typings = await tool.getTypings()
+
+    expect(typings).toContain('Put the content under the block type key')
+    expect(typings).toContain('Content under the key named by the type')
+    expect(typings).toMatch(/\[key: string\]: \{\s*color\?: string/)
+  })
+
+  it('keeps named fields valid when their type differs from the catchall', async () => {
+    const tool = new Tool({
+      name: 'update_page',
+      input: z.object({ page_id: z.string(), archived: z.boolean() }).catchall(z.object({ title: z.string() })),
+      handler: async () => null,
+    })
+
+    const typings = await tool.getTypings()
+
+    expect(typings).toMatch(/\[key: string\]: \{\s*title: string\s*\} \| string \| boolean/)
+    expect(typings).toContain('Keys other than page_id, archived take:')
+  })
+
+  it('does not add an index signature to strict objects', async () => {
+    const tool = new Tool({
+      name: 'read',
+      input: z.object({ id: z.string() }).strict(),
+      handler: async () => null,
+    })
+
+    expect(await tool.getTypings()).not.toContain('[key: string]')
+  })
+
   it('input as array of number', async () => {
     const tool = new Tool({
       name: 'add',

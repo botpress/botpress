@@ -253,6 +253,23 @@ declare const ${schema.identifier}: ${typings};${closingTag}`)
       })
     )
 
+    const catchall: unknown = schema._def.unknownKeys
+    if (z.is.zuiType(catchall) && catchall.typeName !== 'ZodNever') {
+      const objectDescription = getMultilineComment(schema._def.description)
+      const value = await sUnwrapZodRecursive(catchall.describe(''), newOptions)
+      const namedKeys = Object.keys(schema.shape)
+      const namedValues = await Promise.all(
+        Object.values(schema.shape).map((named) =>
+          z.is.zuiType(named) ? sUnwrapZodRecursive(named, newOptions) : 'unknown'
+        )
+      )
+      const indexValue = [...new Set([value, ...namedValues])].join(' | ')
+      const otherKeys = namedKeys.length > 0 ? `Keys other than ${namedKeys.join(', ')} take: ${value}` : undefined
+      const valueDescription = getMultilineComment([catchall.description, otherKeys].filter(Boolean).join('\n'))
+      props.push(`${valueDescription}[key: string]: ${indexValue}`)
+      return `{ ${objectDescription}${props.join('; ')} }`
+    }
+
     return `{ ${props.join('; ')} }`
   }
 
