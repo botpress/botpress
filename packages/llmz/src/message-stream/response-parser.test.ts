@@ -185,4 +185,27 @@ describe('response envelopes', () => {
     parser.finish()
     expect(parser.valid).toBe(true)
   })
+
+  it.each([
+    ['■run\nreturn 42\n■end', ['run']],
+    ['■next=done {"answer":"42"}\n■end', ['next']],
+  ])('frames a response that opens with a command instead of ■start, in any split: %s', (raw, kinds) => {
+    for (const chunks of [
+      [...raw],
+      ...Array.from({ length: raw.length + 1 }, (_, i) => [raw.slice(0, i), raw.slice(i)]),
+    ]) {
+      const parser = new ResponseParser()
+      chunks.forEach((chunk) => parser.push(chunk))
+      parser.finish()
+      expect(parser.valid).toBe(true)
+      expect(parser.items.map((item) => item.kind)).toEqual(kinds)
+    }
+  })
+
+  it('still rejects a command block after discarded text when ■start is missing', () => {
+    const parser = new ResponseParser()
+    parser.push('Sure, here it is\n■run\nreturn 42\n■end')
+    parser.finish()
+    expect(parser.valid).toBe(false)
+  })
 })
