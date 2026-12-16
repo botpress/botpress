@@ -2920,6 +2920,48 @@ await record({ token: "\u25a0end" })
       expect(latestPrompt(result.iterations[3]!)).toContain('You have run the same code in 3 responses in a row')
     })
 
+    test('flags the same code when only its working note changes', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive([
+          '■run\n// found: a; left: b\nreturn 1',
+          '■run\n// found: a, b; left: c\nreturn 1',
+          '■run\n  // found: a, b, c; left: d\nreturn 1',
+          '■next=done',
+        ]),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[3]!)).toContain('You have run the same code in 3 responses in a row')
+    })
+
+    test('keeps // lines inside a multi-line string when comparing code', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive([
+          '■run\n// found: -; left: search\nreturn `query\n// TODO: a`',
+          '■run\n// found: -; left: search\nreturn `query\n// TODO: b`',
+          '■run\n// found: -; left: search\nreturn `query\n// TODO: c`',
+          '■next=done',
+        ]),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[3]!)).not.toContain('same code in')
+    })
+
+    test('keeps text after // inside strings when comparing code', async () => {
+      const result = await executeContext({
+        client: new ScriptedCognitive([
+          '■run\nreturn "http://a"',
+          '■run\nreturn "http://b"',
+          '■run\nreturn "http://c"',
+          '■next=done',
+        ]),
+        exits: [done],
+        options: { loop: 5 },
+      })
+      expect(latestPrompt(result.iterations[3]!)).not.toContain('same code in')
+    })
+
     test('does not flag code whose strings differ only in whitespace', async () => {
       const result = await executeContext({
         client: new ScriptedCognitive([
