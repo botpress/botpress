@@ -88,7 +88,8 @@ const truncationNotice = (shown: number, total: number, fullValueVariable: strin
 export const renderWithinBudget = (
   render: Render,
   maxChars: number = MAX_RESULT_CHARS,
-  fullValueVariable?: string
+  fullValueVariable?: string,
+  fit: boolean = false
 ): string => {
   const full = render(undefined)
   if (full.length <= maxChars) {
@@ -96,6 +97,11 @@ export const renderWithinBudget = (
   }
 
   let output = full
+  const fitted = fit ? fitStringLength(render, maxChars) : undefined
+  if (fitted !== undefined) {
+    const shown = fitted.output
+    return `${shown}\n${truncationNotice(shown.length, full.length, fullValueVariable)}`
+  }
   for (const limits of SHRINK_LEVELS) {
     output = render(limits)
     if (output.length <= maxChars) {
@@ -107,6 +113,47 @@ export const renderWithinBudget = (
   return `${shown}\n${truncationNotice(shown.length, full.length, fullValueVariable)}`
 }
 
+const fitStringLength = (render: Render, maxChars: number): { output: string } | undefined => {
+  const probe = (maxStringLength: number) => render({ ...SHRINK_LEVELS[0], maxStringLength })
+  let low = 1_000
+  let best = probe(low)
+  if (best.length > maxChars) {
+    return undefined
+  }
+  let high = maxChars
+  const target = maxChars - Math.floor(maxChars / 64)
+  while (high - low > 1 && best.length < target) {
+    const middle = Math.floor((low + high) / 2)
+    const output = probe(middle)
+    if (output.length <= maxChars) {
+      best = output
+      low = middle
+    } else {
+      high = middle
+    }
+  }
+  return { output: best }
+}
+
+const rawMarker = (text: string, name: string): string => {
+  const lines = new Set(text.split('\n'))
+  let marker = name
+  for (let n = 2; lines.has(`>>>${marker}`) || lines.has(`<<<${marker}`); n++) {
+    marker = `${name}_${n}`
+  }
+  return marker
+}
+
+const describeRawText = (item: unknown, name: string, maxLength: number | undefined): string | undefined => {
+  if (typeof item !== 'string' || !item.includes('\n')) {
+    return undefined
+  }
+  const cut = maxLength !== undefined && item.length > maxLength
+  const text = cut ? `${item.slice(0, maxLength)}\n... <truncated, ${item.length} chars total>` : item
+  const marker = rawMarker(text, name)
+  return `// ${name}: string, ${item.length} chars, shown as raw text between the markers\n<<<${marker}\n${text}\n>>>${marker}`
+}
+
 /** Renders a code result (returned value or local variables) with each top-level entry named. */
 export const renderCodeResult = (
   value: unknown,
@@ -116,7 +163,8 @@ export const renderCodeResult = (
   // Strings stay whole unless the result budget supplies tighter limits.
   const inspection = { tokens: INSPECT_TOKENS, maxStringLength: Infinity, ...format, ...limits }
   const describe = (item: unknown, name: string, fallback: string) =>
-    inspect(item, name, inspection) || `${fallback} is ${wrapContent(JSON.stringify(item, null, 2))}`
+    describeRawText(item, name, limits?.maxStringLength) ??
+    (inspect(item, name, inspection) || `${fallback} is ${wrapContent(JSON.stringify(item, null, 2))}`)
 
   // A smaller preview only renders the entries it can show, instead of rendering every one and cutting afterwards
   const shown = <T>(entries: T[], unit: string): { entries: T[]; more: string[] } => {
