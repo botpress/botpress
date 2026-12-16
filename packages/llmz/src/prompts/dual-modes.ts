@@ -335,6 +335,12 @@ const repeatedCodeNotice = (count: number | undefined): string | undefined => {
   return `You have run the same code in ${count} responses in a row and it returned the same kind of result. Do not run it again: use the result you have, or try a different approach.`
 }
 
+const SHAPE_ERROR =
+  /Cannot read propert(y|ies) of (undefined|null)|is not a function|is not iterable|undefined is not an object|null is not an object|in JSON at position|JSON input|is not valid JSON/
+
+const shapeHint =
+  "This error may come from parsing a tool's output in a shape you assumed. If so, return that output (or a short slice of it) first, read its actual shape, then write the parsing code."
+
 const getCodeExecutionErrorMessage = async (
   props: LLMzPrompts.CodeExecutionErrorProps
 ): Promise<LLMzPrompts.Message> => {
@@ -354,7 +360,7 @@ ${wrapContent(boundStackTrace(props.stacktrace, props.message), { flex: 6, prese
 \`\`\`
 
 ${props.variables ? `Variables preserved from execution:\n${wrapContent(inspectWithinBudget(props.variables, ERROR_VARIABLES_CHARS), { preserve: 'top' })}` : ''}
-${props.toolCalls ? `Tool results from this attempt (including parallel calls):\n${wrapContent(inspectToolCallsWithinBudget(props.toolCalls, ERROR_TOOL_CALLS_CHARS), { preserve: 'top' })}` : ''}${errorNotice ? `\n${errorNotice}` : ''}
+${props.toolCalls ? `Tool results from this attempt (including parallel calls):\n${wrapContent(inspectToolCallsWithinBudget(props.toolCalls, ERROR_TOOL_CALLS_CHARS), { preserve: 'top' })}` : ''}${errorNotice ? `\n${errorNotice}` : ''}${Array.isArray(props.toolCalls) && props.toolCalls.length > 0 && SHAPE_ERROR.test(props.message) ? `\n${shapeHint}` : ''}
 
 If the task sets a tool-attempt limit, count actual calls across ALL previous responses, including the call that just failed. The initial call counts as one attempt; retries use the remaining attempts. Invalid code that called no tool is not a tool attempt. If the limit is reached, DO NOT call the tool again; finish with the available outcome. Do not invent a tool-attempt limit when none was assigned. Always respect the generation budget separately.
 Otherwise, resume at the FAILED operation; do not restart the whole code block. Reuse preserved data instead of repeating successful reads or side effects. For a temporary failure, retry the failed operation when attempts remain; for invalid code or inputs, correct the cause first. Then continue the remaining work. ${props.isChatEnabled === false ? 'If completion is blocked, use an available exit to report the outcome according to the assigned task.' : recoveryReminder}

@@ -135,6 +135,28 @@ describe.each([
     expect(content).toMatch(NOTICE)
   })
 
+  it('suggests reading the real shape of a tool output when parsing it failed', async () => {
+    const shapeHint = "parsing a tool's output in a shape you assumed"
+    const toolCalls = [{ tool: 'browser_snapshot', input: {}, success: true, output: '- heading "Orders"' }]
+    const error = async (message: string, calls?: unknown) =>
+      String(
+        (await DualModePrompt.getCodeExecutionErrorMessage({ isChatEnabled, message, stacktrace, toolCalls: calls }))
+          .content
+      )
+
+    expect(await error("TypeError: Cannot read properties of undefined (reading 'rows')", toolCalls)).toContain(
+      shapeHint
+    )
+    expect(await error('TypeError: rows.map is not a function', toolCalls)).toContain(shapeHint)
+    expect(await error('SyntaxError: Unexpected end of JSON input', toolCalls)).toContain(shapeHint)
+    expect(await error("SyntaxError: Expected property name or '}' in JSON at position 1", toolCalls)).toContain(
+      shapeHint
+    )
+    expect(await error('SyntaxError: Unexpected token \'a\', "abc" is not valid JSON', toolCalls)).toContain(shapeHint)
+    expect(await error("TypeError: Cannot read properties of undefined (reading 'rows')")).not.toContain(shapeHint)
+    expect(await error('Error: quota exceeded', toolCalls)).not.toContain(shapeHint)
+  })
+
   it('caps each tool output preview', async () => {
     const output = 'y'.repeat(50_000)
     const message = await DualModePrompt.getCodeExecutionErrorMessage({
