@@ -39,6 +39,42 @@ const isNamedConfirmation = (call: { input: unknown; output: unknown }): boolean
   )
 }
 
+export const PLACEHOLDER_EXIT_NOTICE = 'looks like a placeholder'
+
+const PLACEHOLDER_WORDS = new Set(['n/a', 'na', 'unknown', 'tbd', 'todo', 'placeholder', '?', '...', '…', 'xxx'])
+
+const PLACEHOLDER_SEGMENT_WORDS = new Set(['n/a', 'unknown', 'tbd', 'todo', 'placeholder', 'xxx'])
+
+const BRACKETED_NAME = /^(\[[a-z][\w -]*\]|<[a-z][\w -]*>|\{\{?[a-z][\w -]*\}?\})$/i
+
+const placeholderIn = (text: string): string | undefined => {
+  const trimmed = text.trim()
+  if (PLACEHOLDER_WORDS.has(trimmed.toLowerCase()) || BRACKETED_NAME.test(trimmed)) {
+    return trimmed
+  }
+  return trimmed
+    .split(/[\n|,;:=\t]/)
+    .map((segment) => segment.trim())
+    .find((segment) => PLACEHOLDER_SEGMENT_WORDS.has(segment.toLowerCase()) || BRACKETED_NAME.test(segment))
+}
+
+const findPlaceholder = (value: unknown, path: string): { path: string; text: string } | undefined => {
+  if (typeof value === 'string') {
+    const text = placeholderIn(value)
+    return text === undefined ? undefined : { path, text }
+  }
+  if (typeof value !== 'object' || value === null) {
+    return undefined
+  }
+  for (const [key, item] of Object.entries(value)) {
+    const found = findPlaceholder(item, Array.isArray(value) ? `${path}[${key}]` : path ? `${path}.${key}` : key)
+    if (found) {
+      return found
+    }
+  }
+  return undefined
+}
+
 type InterpretVMResultProps = {
   iteration: Iteration
   result: VMExecutionResult
@@ -51,6 +87,7 @@ type InterpretVMResultProps = {
   canDeferExit?: boolean
   /** Largest code result shown to the model, in characters */
   maxResultChars?: number
+  checkPlaceholders?: boolean
 }
 
 export const interpretVMResult = async ({
@@ -62,6 +99,7 @@ export const interpretVMResult = async ({
   savedResultVariables = [],
   canDeferExit = false,
   maxResultChars,
+  checkPlaceholders = false,
 }: InterpretVMResultProps) => {
   // Preserve locals independently of the returned value. Returning a scalar
   // (or failing after a successful call) must not erase variables needed later.
@@ -169,7 +207,7 @@ export const interpretVMResult = async ({
     returnedOutputs.slice(lastConfirmation + 1).some((trace) => !isConfirmation(trace))
 
   if (iteration.next && !codeRequestsInspection && !exitWrittenBeforeData) {
-    await applyNextExit({ iteration, controller, onExit })
+    await applyNextExit({ iteration, controller, onExit, checkPlaceholders })
     return
   }
 
@@ -238,10 +276,12 @@ export const applyNextExit = async ({
   iteration,
   controller,
   onExit,
+  checkPlaceholders = false,
 }: {
   iteration: Iteration
   controller: AbortController
   onExit?: ExecutionHooks['onExit']
+  checkPlaceholders?: boolean
 }): Promise<void> => {
   const next = iteration.next
 
@@ -285,6 +325,19 @@ export const applyNextExit = async ({
   }
 
   const returnExit = parsedExit.exit
+
+  const placeholder = checkPlaceholders ? findPlaceholder(parsedExit.value, '') : undefined
+  if (placeholder) {
+    iteration.end({
+      type: 'exit_error',
+      exit_error: {
+        exit: returnExit.name,
+        message: `The field \`${placeholder.path || 'value'}\` contains ${JSON.stringify(placeholder.text)}, which ${PLACEHOLDER_EXIT_NOTICE}. Get the real value first, and keep every key and label the answer format asks for: replace only the placeholder values. Only if you read this exact value in a result, or the task truly has no answer, send the same exit again and it will be accepted`,
+        return_value: returnValue,
+      },
+    })
+    return
+  }
 
   try {
     await onExit?.(

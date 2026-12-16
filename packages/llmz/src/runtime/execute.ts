@@ -14,7 +14,7 @@ import { VMExecutionResult } from '../types.js'
 import { getErrorMessage, init } from '../utils.js'
 import { runAsyncFunction, warmupVM } from '../vm/index.js'
 import { generateCode } from './generate.js'
-import { applyNextExit, interpretVMResult } from './interpret-result.js'
+import { applyNextExit, interpretVMResult, PLACEHOLDER_EXIT_NOTICE } from './interpret-result.js'
 import { ExecutionHooks, ExecutionProps, RuntimeCognitive } from './types.js'
 import { finalizeIteration } from './utils.js'
 import { buildVMContext } from './vm-context.js'
@@ -453,10 +453,17 @@ const executeIteration = async ({
     return
   }
 
+  const checkPlaceholders =
+    ctx.iterations.length < ctx.loop &&
+    !ctx.iterations.some(
+      (earlier) =>
+        earlier.status.type === 'exit_error' && earlier.status.exit_error.message.includes(PLACEHOLDER_EXIT_NOTICE)
+    )
+
   if (!iteration.code) {
     // No ■run block: the response is messages and/or an exit
     if (iteration.next) {
-      await applyNextExit({ iteration, controller, onExit })
+      await applyNextExit({ iteration, controller, onExit, checkPlaceholders })
       return
     }
 
@@ -483,5 +490,6 @@ const executeIteration = async ({
     savedResultVariables: getSavedResultVariables(ctx.iterations.slice(0, -1)),
     canDeferExit: ctx.iterations.length < ctx.loop,
     maxResultChars: ctx.maxResultChars,
+    checkPlaceholders,
   })
 }
