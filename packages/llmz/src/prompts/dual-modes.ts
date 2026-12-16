@@ -386,7 +386,8 @@ const getThinkingMessage = async (props: LLMzPrompts.ThinkingProps): Promise<LLM
     : renderWithinBudget(
         (limits) => renderCodeResult(props.variables, limits, format),
         props.maxResultChars ?? MAX_RESULT_CHARS,
-        props.fullValueVariable
+        props.fullValueVariable,
+        true
       )
   const toolCalls = props.toolCalls
     ? `Tool calls made by this code (outputs are previews${props.toolCallsVariable ? `; the full calls are in the variable \`${props.toolCallsVariable}\`, in this order, so read cut values from \`${props.toolCallsVariable}[i].output\` in code` : ''}):\n${wrapContent(inspectToolCallsWithinBudget(props.toolCalls, TOOL_CALLS_SECTION_CHARS), { preserve: 'top' })}\n-------------------\n`

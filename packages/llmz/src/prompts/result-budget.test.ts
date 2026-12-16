@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { inspect } from '../inspect.js'
 import { DualModePrompt } from './dual-modes.js'
-import { MAX_RESULT_CHARS, MAX_TOOL_CALL_FIELD_CHARS } from './result-budget.js'
+import { MAX_RESULT_CHARS, MAX_TOOL_CALL_FIELD_CHARS, renderCodeResult, renderWithinBudget } from './result-budget.js'
 
 const NOTICE = /\[truncated: showing (\d+) of (\d+) chars — return a smaller slice or filter to see the rest\]/
 const RESULT_INSPECTION = { tokens: 100_000, maxStringLength: Infinity }
@@ -18,10 +18,9 @@ describe.each([
   it('renders small results exactly as the unbounded inspector does', async () => {
     const variables = {
       total: 4,
-      name: 'Ada "Lovelace"\nline 2',
+      name: 'Ada "Lovelace"',
       rows: Array.from({ length: 40 }, (_, i) => ({ id: i, label: `row ${i}` })),
       nested: { a: { b: { c: [1, 2, 3] } }, when: new Date(0) },
-      page: html(300),
     }
     const content = await thinking(variables, isChatEnabled)
     const inspection = RESULT_INSPECTION
@@ -42,9 +41,60 @@ describe.each([
     expect(match).not.toBeNull()
     expect(Number(match![1])).toBeLessThanOrEqual(MAX_RESULT_CHARS)
     expect(Number(match![2])).toBeGreaterThan(page.length)
-    expect(content).toContain('// const page: string')
+    expect(content).toContain('<<<page')
     expect(content).toContain('<html><body>')
     expect(content.length).toBeLessThan(MAX_RESULT_CHARS + 5_000)
+  })
+
+  it('shows multi-line text as raw text and single-line text as a string literal', async () => {
+    const page = '- banner [ref=e1]:\n  - link "Sign In" [ref=e2]'
+    const content = await thinking({ url: 'http://x', page }, isChatEnabled)
+
+    expect(content).toContain(`<<<page\n${page}\n>>>page`)
+    expect(content).toContain("<string> 'http://x'")
+  })
+
+  it('picks a marker that does not appear as a line inside the text', async () => {
+    const page = 'line 1\n>>>page\nline 3'
+    const content = await thinking({ page }, isChatEnabled)
+
+    expect(content).toContain(`<<<page_2\n${page}\n>>>page_2`)
+  })
+
+  it('keeps most of the budget when many multi-line texts share it', async () => {
+    const pages = Array.from({ length: 50 }, (_, i) => `page ${i}\n${'x'.repeat(MAX_RESULT_CHARS / 47)}`)
+    const content = await thinking(Object.fromEntries(pages.map((page, i) => [`p${i}`, page])), isChatEnabled)
+    const match = content.match(NOTICE)
+
+    expect(match).not.toBeNull()
+    expect(Number(match![1])).toBeGreaterThan(MAX_RESULT_CHARS * 0.9)
+  })
+
+  it('renders a large result only a few times while fitting it to the budget', async () => {
+    let renders = 0
+    const page = html(MAX_RESULT_CHARS / 30)
+    const output = renderWithinBudget(
+      (limits) => {
+        renders++
+        return renderCodeResult({ page }, limits, { fullPreviewHeader: true })
+      },
+      MAX_RESULT_CHARS,
+      undefined,
+      true
+    )
+
+    expect(output).toMatch(NOTICE)
+    expect(renders).toBeLessThanOrEqual(10)
+  })
+
+  it('keeps most of the budget for one large text just over it instead of its first 4,000 chars', async () => {
+    const page = html(MAX_RESULT_CHARS / 30)
+    const content = await thinking({ url: 'http://x', page }, isChatEnabled)
+    const match = content.match(NOTICE)
+
+    expect(page.length).toBeGreaterThan(MAX_RESULT_CHARS)
+    expect(match).not.toBeNull()
+    expect(Number(match![1])).toBeGreaterThan(MAX_RESULT_CHARS * 0.9)
   })
 
   it('truncates a huge raw string result', async () => {
