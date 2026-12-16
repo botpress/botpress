@@ -2944,6 +2944,84 @@ await record({ token: "\u25a0end" })
     })
   })
 
+  describe('placeholder exits', () => {
+    const answerExit = () =>
+      new Exit({ name: 'done', description: 'Task completed', schema: z.object({ answer: z.string() }) })
+    const answerOf = (result: unknown) => (result as SuccessExecutionResult).result.result
+
+    test('sends a placeholder answer back once, then accepts it when repeated', async () => {
+      const done = answerExit()
+      const client = new ScriptedCognitive(['■next=done {"answer": "N/A"}', '■next=done {"answer": "N/A"}'])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+      expect(result).toBeInstanceOf(SuccessExecutionResult)
+      expect(result.iterations[0]!.status.type).toBe('exit_error')
+      expect(latestPrompt(result.iterations[1]!)).toContain('contains "N/A", which looks like a placeholder')
+      expect(answerOf(result)).toEqual({ answer: 'N/A' })
+    })
+
+    test('finds a placeholder inside a multi-line answer', async () => {
+      const done = answerExit()
+      const client = new ScriptedCognitive([
+        '■next=done {"answer": "Price|N/A\\nCount|3"}',
+        '■next=done {"answer": "Price|$54.00\\nCount|3"}',
+      ])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+      expect(result.iterations[0]!.status.type).toBe('exit_error')
+      expect(answerOf(result)).toEqual({ answer: 'Price|$54.00\nCount|3' })
+    })
+
+    test('finds a bracketed placeholder inside a table cell', async () => {
+      const done = answerExit()
+      const client = new ScriptedCognitive([
+        '■next=done {"answer": "Price|[price]\\nCount|3"}',
+        '■next=done {"answer": "Price|$54.00\\nCount|3"}',
+      ])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+      expect(result.iterations[0]!.status.type).toBe('exit_error')
+      expect(latestPrompt(result.iterations[1]!)).toContain('contains "[price]"')
+      expect(answerOf(result)).toEqual({ answer: 'Price|$54.00\nCount|3' })
+    })
+
+    test.each(['[1, 2, 3]', '{"total": 3}', '["a", "b"]', '<= 5'])(
+      'accepts bracketed data at once: %s',
+      async (answer) => {
+        const done = answerExit()
+        const client = new ScriptedCognitive([`■next=done ${JSON.stringify({ answer })}`])
+
+        const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+        expect(result.iterations).toHaveLength(1)
+        expect(answerOf(result)).toEqual({ answer })
+      }
+    )
+
+    test('accepts a real answer at once', async () => {
+      const done = answerExit()
+      const client = new ScriptedCognitive(['■next=done {"answer": "Not available in Canada"}'])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+      expect(result.iterations).toHaveLength(1)
+      expect(answerOf(result)).toEqual({ answer: 'Not available in Canada' })
+    })
+
+    test('accepts a placeholder on the last iteration', async () => {
+      const done = answerExit()
+      const client = new ScriptedCognitive(['■next=done {"answer": "unknown"}'])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 1 } })
+
+      expect(result).toBeInstanceOf(SuccessExecutionResult)
+      expect(answerOf(result)).toEqual({ answer: 'unknown' })
+    })
+  })
+
   test('an unknown ■next exit yields exit_error and retries', async () => {
     const done = new Exit({ name: 'done', description: 'Task completed' })
     const client = new ScriptedCognitive(['■next=nonexistent', '■next=done'])
