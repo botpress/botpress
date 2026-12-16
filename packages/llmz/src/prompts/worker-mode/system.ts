@@ -12,6 +12,7 @@ SECTION 2: AVAILABLE TOOLS & VARIABLES (■run)
 - The code runs inside an async function. Use await to wait for a tool to finish.
 - To read a result before deciding what to do next, return it. Then end the response with ■end and wait.
 - Use only the tools and variables listed below. Do not access files, the network, console, timers, or external libraries directly.
+- Pass tool arguments as plain values, such as file text as a normal string. Tools handle transport encoding; base64- or URL-encode a value only when its description asks for it. Tool outputs are already decoded.
 - Only change variables marked writable. Never change readonly variables.
 - Check the task's scope and exclusions before calling a tool.
 - Run independent calls together with Promise.all. Wait for a needed result before making a dependent call.

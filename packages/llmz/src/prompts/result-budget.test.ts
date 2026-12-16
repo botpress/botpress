@@ -207,6 +207,17 @@ describe.each([
     expect(await error('Error: quota exceeded', toolCalls)).not.toContain(shapeHint)
   })
 
+  it('says the sandbox has no Node.js globals when code used one', async () => {
+    const hint = 'The sandbox has no Node.js or browser globals'
+    const error = async (message: string) =>
+      String((await DualModePrompt.getCodeExecutionErrorMessage({ isChatEnabled, message, stacktrace })).content)
+
+    expect(await error('ReferenceError: Buffer is not defined')).toContain(hint)
+    expect(await error("ReferenceError: 'btoa' is not defined")).toContain(hint)
+    expect(await error('ReferenceError: require is not defined')).toContain(hint)
+    expect(await error('ReferenceError: rows is not defined')).not.toContain(hint)
+  })
+
   it('caps each tool output preview', async () => {
     const output = 'y'.repeat(50_000)
     const message = await DualModePrompt.getCodeExecutionErrorMessage({
