@@ -8,6 +8,8 @@ type ExecutionState = NonNullable<LLMzPrompts.InitialStateProps['iteration']>
 const escapeData = (value: string): string =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
+const SLIM_STATE_MARGIN = 2
+
 const summarizeData = (value: string): string => wrapContent(escapeData(value), { preserve: 'bottom', minTokens: 100 })
 
 /** Iterations listed one by one; earlier ones are already in the conversation, and this message is rebuilt on every request */
@@ -107,6 +109,9 @@ export function getExecutionState(props: LLMzPrompts.InitialStateProps): string 
   }
 
   const canTalk = props.components.length > 0
+  if (!canTalk && iteration.current > 1 && iteration.current < iteration.limit - SLIM_STATE_MARGIN) {
+    return `\n\n<execution_status>Response ${iteration.current} of at most ${iteration.limit}. Begin with ■start. End with ■end.</execution_status>`
+  }
   const status = ['<execution_status>', describeIteration(iteration)]
 
   if (iteration.history?.length) {

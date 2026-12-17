@@ -381,6 +381,9 @@ const resultDecodingHint =
 const workingNotesHint =
   'To keep working notes, make the first line of code INSIDE each ■run block (after the ■run line) a short comment: `// found: <key facts so far>; left: <what is still needed>`. Write the note inside the code, never as text before ■run.'
 
+const briefReminder =
+  'Continue with a new response using ■ blocks, under the same rules as after earlier results: decode display quoting once, do not re-run successful calls, start the code with your `// found: ...; left: ...` note, and finish with an available exit once the task is complete.'
+
 const interruptedHint =
   "Follow the tool's request. If it supplied no result and the task still needs one, call that tool again after addressing its request. Do not repeat earlier operations that already succeeded."
 
@@ -416,9 +419,13 @@ Context:
 ${wrapContent(context, { preserve: 'top' })}
 -------------------
 ${toolCalls}${codeNotice ? `${codeNotice}\n` : ''}
-${resultDecodingHint}
+${
+  props.brief && props.isChatEnabled === false && !props.interrupted
+    ? briefReminder
+    : `${resultDecodingHint}
 
-Continue with a new response using ■ blocks. ${props.interrupted ? interruptedHint : 'Do not re-run successful code or tools. An empty result is normal for tools that return no value; it does NOT mean execution failed. Do not repeat reads just to verify these successful operations. Use the available results; if the task is complete, finish with an available exit.'} A successful search with NO matches has not answered the question: run a refined query when it could help. A different query is new work, not a repeat of the successful call. ${props.isChatEnabled === false ? workingNotesHint : 'Keep internal deliberation private.'}
+Continue with a new response using ■ blocks. ${props.interrupted ? interruptedHint : 'Do not re-run successful code or tools. An empty result is normal for tools that return no value; it does NOT mean execution failed. Do not repeat reads just to verify these successful operations. Use the available results; if the task is complete, finish with an available exit.'} A successful search with NO matches has not answered the question: run a refined query when it could help. A different query is new work, not a repeat of the successful call. ${props.isChatEnabled === false ? workingNotesHint : 'Keep internal deliberation private.'}`
+}
 ${
   props.isChatEnabled === false
     ? ''

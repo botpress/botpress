@@ -979,6 +979,53 @@ await record({ token: "\u25a0end" })
     }
   })
 
+  test('shows the full result instructions for the first two results, even after early errors', async () => {
+    const done = new Exit({ name: 'done', description: 'Finish' })
+    const result = await executeContext({
+      client: new ScriptedNonStreamingCognitive([
+        '■run\nthrow new Error("first failure")',
+        '■run\nthrow new Error("second failure")',
+        '■run\nreturn 1',
+        '■run\nreturn 2',
+        '■run\nreturn 3',
+        '■next=done',
+      ]),
+      exits: [done],
+      options: { loop: 6 },
+    })
+    expect(result.isSuccess()).toBe(true)
+    const resultMessage = (index: number) =>
+      result.iterations[index]!.messages.map((message) => String(message.content))
+        .filter((content) => content.includes('The code execution completed'))
+        .at(-1) ?? ''
+    const full = 'Do not re-run successful code or tools'
+    const brief = 'under the same rules as after earlier results'
+    expect(resultMessage(3)).toContain(full)
+    expect(resultMessage(3)).not.toContain(brief)
+    expect(resultMessage(4)).toContain(full)
+    expect(resultMessage(5)).toContain(brief)
+    expect(resultMessage(5)).not.toContain(full)
+  })
+
+  test('sends a one-line status in the middle of a worker run and the full status near its end', async () => {
+    const done = new Exit({ name: 'done', description: 'Finish' })
+    const result = await executeContext({
+      client: new ScriptedNonStreamingCognitive([...Array.from({ length: 5 }, () => '■run\nreturn 1'), '■next=done']),
+      exits: [done],
+      options: { loop: 6 },
+    })
+    expect(result.isSuccess()).toBe(true)
+    const lastStatus = (index: number) => String(result.iterations[index]!.messages.at(-1)!.content)
+    expect(lastStatus(0)).toContain('<execution_budget ')
+    expect(lastStatus(1)).toContain(
+      '<execution_status>Response 2 of at most 6. Begin with ■start. End with ■end.</execution_status>'
+    )
+    expect(lastStatus(1)).not.toContain('<execution_budget ')
+    expect(lastStatus(2)).toContain('Response 3 of at most 6.')
+    expect(lastStatus(3)).toContain('<execution_budget ')
+    expect(lastStatus(5)).toContain('<execution_budget ')
+  })
+
   test('keeps attachments and user text intact when replacing execution state', async () => {
     const attachments: Transcript.Attachment[] = [
       { type: 'image', url: 'https://example.com/account.png' },

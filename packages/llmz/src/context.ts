@@ -996,6 +996,13 @@ export class Context implements Serializable<Context.JSON> {
         },
         await this.version.getThinkingMessage({
           isChatEnabled: parameters.components.length > 0,
+          brief:
+            this.iterations
+              .slice(0, -1)
+              .filter(
+                (iteration) =>
+                  iteration.status.type === 'thinking_requested' && !iteration.status.thinking_requested.interrupted
+              ).length >= 2,
           reason: lastIteration.status.thinking_requested.reason,
           variables: lastIteration.status.thinking_requested.variables,
           interrupted: lastIteration.status.thinking_requested.interrupted,

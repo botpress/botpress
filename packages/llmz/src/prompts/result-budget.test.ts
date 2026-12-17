@@ -109,6 +109,25 @@ describe.each([
     expect(content).not.toContain('Keep internal deliberation private')
   })
 
+  it('replaces the full continue instructions with a short reminder only when brief in worker mode', async () => {
+    const full = String((await DualModePrompt.getThinkingMessage({ variables: 1, isChatEnabled })).content)
+    const brief = String(
+      (await DualModePrompt.getThinkingMessage({ variables: 1, isChatEnabled, brief: true })).content
+    )
+    const interrupted = String(
+      (await DualModePrompt.getThinkingMessage({ variables: 1, isChatEnabled, brief: true, interrupted: true })).content
+    )
+    expect(full).toContain('Do not re-run successful code or tools')
+    expect(interrupted).not.toContain('under the same rules as after earlier results')
+    if (isChatEnabled) {
+      expect(brief).toBe(full)
+      return
+    }
+    expect(brief).toContain('under the same rules as after earlier results')
+    expect(brief).not.toContain('Do not re-run successful code or tools')
+    expect(brief.length).toBeLessThan(full.length)
+  })
+
   it('truncates a huge raw string result', async () => {
     const content = await thinking('x'.repeat(500_000), isChatEnabled)
     expect(content).toMatch(NOTICE)
