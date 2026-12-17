@@ -97,6 +97,18 @@ describe.each([
     expect(Number(match![1])).toBeGreaterThan(MAX_RESULT_CHARS * 0.9)
   })
 
+  it('asks for a short working note at the top of each code block in worker mode only', async () => {
+    const content = await thinking({ total: 1 }, isChatEnabled)
+    if (isChatEnabled) {
+      expect(content).not.toContain('// found:')
+      expect(content).toContain('Keep internal deliberation private')
+      return
+    }
+    expect(content).toContain('// found: <key facts so far>; left: <what is still needed>')
+    expect(content).toContain('never as text before ■run')
+    expect(content).not.toContain('Keep internal deliberation private')
+  })
+
   it('truncates a huge raw string result', async () => {
     const content = await thinking('x'.repeat(500_000), isChatEnabled)
     expect(content).toMatch(NOTICE)

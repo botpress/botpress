@@ -700,6 +700,12 @@ const LITERAL_OR_WHITESPACE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\
 const normalizeCodeWhitespace = (code: string): string =>
   code.replace(LITERAL_OR_WHITESPACE, (_match, literal: string | undefined) => literal ?? ' ').trim()
 
+const withoutLeadingComments = (code: string): string => {
+  const lines = code.split('\n')
+  const first = lines.findIndex((line) => line.trim() !== '' && !line.trimStart().startsWith('//'))
+  return first === -1 ? '' : lines.slice(first).join('\n')
+}
+
 const countRecent = (iterations: readonly Iteration[], key: (iteration: Iteration) => string | undefined): number => {
   const last = iterations.at(-1)
   const target = last ? key(last) : undefined
@@ -1000,7 +1006,7 @@ export class Context implements Serializable<Context.JSON> {
             iteration.status.type === 'thinking_requested' &&
             !iteration.status.thinking_requested.interrupted &&
             iteration.code
-              ? normalizeCodeWhitespace(iteration.code)
+              ? normalizeCodeWhitespace(withoutLeadingComments(iteration.code))
               : undefined
           ),
         }),
