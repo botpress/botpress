@@ -55,7 +55,16 @@ const placeholderIn = (text: string): string | undefined => {
   return trimmed
     .split(/[\n|,;:=\t]/)
     .map((segment) => segment.trim())
-    .find((segment) => PLACEHOLDER_SEGMENT_WORDS.has(segment.toLowerCase()) || BRACKETED_NAME.test(segment))
+    .find(
+      (segment) =>
+        PLACEHOLDER_SEGMENT_WORDS.has(segment.toLowerCase()) ||
+        (BRACKETED_NAME.test(segment) && !isWrapperTag(segment, trimmed))
+    )
+}
+
+const isWrapperTag = (segment: string, text: string): boolean => {
+  const name = /^<\/?([a-z][\w-]*)>$/i.exec(segment)?.[1]
+  return !!name && text.includes(`<${name}>`) && text.includes(`</${name}>`)
 }
 
 const findPlaceholder = (value: unknown, path: string): { path: string; text: string } | undefined => {

@@ -3106,6 +3106,30 @@ await record({ token: "\u25a0end" })
       expect(answerOf(result)).toEqual({ answer: 'Price|$54.00\nCount|3' })
     })
 
+    test('accepts an answer wrapped in tags the answer format asks for', async () => {
+      const done = answerExit()
+      const answer = '<answer>\nPrice|$54.00\nCount|3\n</answer>'
+      const client = new ScriptedCognitive([`■next=done ${JSON.stringify({ answer })}`])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+      expect(result.iterations).toHaveLength(1)
+      expect(answerOf(result)).toEqual({ answer })
+    })
+
+    test('still finds a bracketed placeholder inside a tag-wrapped answer', async () => {
+      const done = answerExit()
+      const client = new ScriptedCognitive([
+        '■next=done {"answer": "<answer>\\nPrice|<price>\\n</answer>"}',
+        '■next=done {"answer": "<answer>\\nPrice|$54.00\\n</answer>"}',
+      ])
+
+      const result = await executeContext({ client, exits: [done], options: { loop: 3 } })
+
+      expect(result.iterations[0]!.status.type).toBe('exit_error')
+      expect(latestPrompt(result.iterations[1]!)).toContain('contains "<price>"')
+    })
+
     test.each(['[1, 2, 3]', '{"total": 3}', '["a", "b"]', '<= 5'])(
       'accepts bracketed data at once: %s',
       async (answer) => {
