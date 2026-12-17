@@ -11,6 +11,7 @@ import { getValue, ValueOrGetter } from './getter.js'
 import { HookedArray } from './handlers.js'
 import type { Diagnostic } from './message-stream/types.js'
 import { ObjectInstance } from './objects.js'
+import { compactHistory } from './prompts/compact-history.js'
 import { DualModePrompt } from './prompts/dual-modes.js'
 import { summarizeIterations } from './prompts/execution-history.js'
 import { LLMzPrompts, ParsedNext, ParsedSend, Prompt } from './prompts/prompt.js'
@@ -983,7 +984,8 @@ export class Context implements Serializable<Context.JSON> {
       history[history.length - 1] = previousLastMessage
     }
 
-    const lastIterationMessages = [systemMessage, ...history.filter((x) => x.role !== 'system')]
+    const kept = history.filter((x) => x.role !== 'system')
+    const lastIterationMessages = [systemMessage, ...(appendOnly ? compactHistory(kept) : kept)]
 
     if (lastIteration?.status.type === 'thinking_requested') {
       return withParts([
