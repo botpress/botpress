@@ -53,3 +53,12 @@ jobs:
           linearApiKey: ${{secrets.LINEAR_API_KEY}}
           teamName: 'SHELL (Integration)'
           targetLabel: 'area/integrations'
+
+  deploy-dab-configured-integrations:
+    needs: deploy-production
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/trigger-dab-configured-integrations-deploy-production.yml
+    secrets:
+      PRIVATE_DEPLOYS_PRIVATE_KEY: ${{ secrets.PRIVATE_DEPLOYS_PRIVATE_KEY }}
