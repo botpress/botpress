@@ -100,6 +100,7 @@ export namespace LLMzPrompts {
   export type ThinkingProps = {
     isChatEnabled?: boolean
     repeatCount?: number
+    brief?: boolean
     interrupted?: boolean
     reason?: string
     variables: unknown
