@@ -214,10 +214,12 @@ const integration = new bp.Integration({
                   {
                     type: 'text',
                     text: item.title,
+                    wrap: true,
                   },
                   {
                     type: 'text',
                     text: item.subtitle ?? '',
+                    wrap: true,
                   },
                   {
                     type: 'separator',
@@ -298,10 +300,12 @@ const integration = new bp.Integration({
                     {
                       type: 'text',
                       text: payload.title,
+                      wrap: true,
                     },
                     {
                       type: 'text',
                       text: payload.subtitle ?? '',
+                      wrap: true,
                     },
                     {
                       type: 'separator',
@@ -346,10 +350,7 @@ const integration = new bp.Integration({
                     {
                       type: 'text',
                       text: payload.text,
-                    },
-                    {
-                      type: 'text',
-                      text: payload.text,
+                      wrap: true,
                     },
                     {
                       type: 'separator',
@@ -388,6 +389,7 @@ const integration = new bp.Integration({
                 {
                   type: 'text',
                   text: payload.text,
+                  wrap: true,
                 },
                 {
                   type: 'separator',
