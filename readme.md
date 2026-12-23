@@ -1,115 +1,111 @@
 <div align="center">
 
-# Botpress Cloud
+# Botpress
 
 [![Discord](https://img.shields.io/badge/Join_Community-white?color=7289da&label=Discord&labelColor=6a7ec1&logo=discord&logoColor=FFF)](https://discord.gg/botpress)
 [![YouTube Subscribe](https://img.shields.io/badge/YouTube-red?logo=youtube&logoColor=white)](https://www.youtube.com/c/botpress)
-[![Documentation](https://img.shields.io/badge/Documentation-blue?logo=typescript&logoColor=white)](https://docs.botpress.cloud)
+[![Documentation](https://img.shields.io/badge/Documentation-blue?logo=typescript&logoColor=white)](https://docs.botpress.com/)
 [![@botpress/sdk](https://img.shields.io/badge/@botpress%2fsdk-black?logo=npm)](https://www.npmjs.com/package/@botpress/sdk)
 [![@botpress/cli](https://img.shields.io/badge/@botpress%2fcli-black?logo=npm)](https://www.npmjs.com/package/@botpress/cli)
 
-[Botpress](https://botpress.com) is the ultimate platform for building **next-generation chatbots** and assistants powered by OpenAI. Start building incredible assistants for your projects or businesses at lightning speed.
+[Botpress](https://botpress.com) is the **AI agent platform for customer support**. It resolves complex tickets, takes action in your systems, and has no per-seat cost.
 
-[Getting started](#getting-started) •
+This repository is the open-source part of the platform: the integrations, SDK, CLI and plugins that developers use to build and extend AI agents for customer support.
+
 [Cloud](https://app.botpress.cloud) •
-[Documentation](https://botpress.com/docs) •
+[Documentation](https://docs.botpress.com/) •
 [Integrations](#integrations) •
-[Plugins](#plugins)
+[Plugins](#plugins) •
+[Devtools](#devtools) •
+[Bots](#bots) •
+[Contributing](#contributing)
 
 <img src="https://user-images.githubusercontent.com/10071388/248040379-8aee1b03-c483-4040-8ee0-741554310e88.png" width="800">
 
 </div>
 
-## This Repository
+## Integrations
 
-This repository contains:
+The [`/integrations`](./integrations) folder contains all our public and open-source integrations. We invite the community to contribute to our integrations or to publish their own to the Botpress Hub.
 
-- [**Integrations**](#integrations) – all public integrations on the [Botpress Hub](https://app.botpress.cloud/hub) maintained by Botpress
-- [**Devtools**](#devtools) – all Botpress Cloud dev tools (CLI, SDK, API Client)
-- [**Bots**](#bots) - some example of bots "_as code_" made only using the SDK and the CLI
-- [**Plugins**](#plugins) – all plugins on the [Botpress Studio](https://studio.botpress.cloud) **(coming soon)**
+### Customer Support Integrations
+
+Botpress AI agents work inside the helpdesk and CRM your support team already uses. These integrations are maintained by Botpress:
+
+| Integration                                                     | What it does                                                                                          |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Zendesk](./integrations/zendesk)                               | Trigger workflows from ticket updates, manage tickets, access conversations and engage with customers |
+| [Zendesk Messaging HITL](./integrations/zendesk-messaging-hitl) | Hand conversations off to human agents in Zendesk through Sunshine Conversations                      |
+| [Freshdesk](./integrations/freshdesk)                           | Create, read, update, delete and search support tickets                                               |
+| [Freshchat](./integrations/freshchat)                           | Hand conversations off to human agents in Freshchat                                                   |
+| [Intercom](./integrations/intercom)                             | Engage with customers in real time with personalized messaging                                        |
+| [Sunshine Conversations](./integrations/sunco)                  | Reach customers on an omnichannel messaging platform                                                  |
+| [Salesforce](./integrations/salesforce)                         | Create, search, update and delete Salesforce objects                                                  |
+| [HubSpot](./integrations/hubspot)                               | Manage contacts, tickets and more                                                                     |
+
+Customers reach the same AI agent on [WhatsApp](./integrations/whatsapp), [Instagram](./integrations/instagram), [Messenger](./integrations/messenger), [Slack](./integrations/slack), [Microsoft Teams](./integrations/teams), [Telegram](./integrations/telegram), email and phone.
+
+### Integration Quickstart
+
+You can create an integration with the Botpress CLI without forking this repository:
+
+```sh
+npm install -g @botpress/cli
+bp login
+bp init --type integration --name my-integration --template hello-world
+cd my-integration
+npm install
+bp build
+```
+
+Run `bp deploy` to deploy the integration privately to your workspace. See the [integration guide](https://docs.botpress.com/integrations/sdk/integration/getting-started/) to customize it or learn how to [publish it on the Botpress Hub](https://docs.botpress.com/integrations/sdk/integration/publish-your-integration-on-botpress-hub/).
+
+## Bots
+
+The [`/bots`](./bots) folder contains examples of bots built directly with the Botpress SDK, API client and CLI.
+
+These examples are intended for advanced use cases and internal development. Both Botpress Studio and the Agent Development Kit (ADK) are built on top of the same SDK primitives.
+
+For new AI agents, we recommend using [Botpress Studio](https://studio.botpress.cloud), the [ADK](https://docs.botpress.com/adk-v2/get-started/introduction/) or [Viber](https://docs.botpress.com/viber/get-started/quickstart/).
+
+## Plugins
+
+The [`/plugins`](./plugins) folder contains reusable building blocks for AI agents:
+
+| Plugin                                                   | What it does                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| [Human In The Loop (HITL)](./plugins/hitl)               | Transfer conversations to human agents                         |
+| [Conversation Insights](./plugins/conversation-insights) | Add a title and a summary to each conversation                 |
+| [Knowledge Connector](./plugins/knowledge-connector)     | Keep knowledge bases in sync with files from external services |
+
+## Devtools
+
+The [`/packages`](./packages) folder contains the developer tools used to build, deploy and manage bots, integrations and plugins on Botpress Cloud.
+
+- The [**SDK**](./packages/sdk) provides the TypeScript primitives for building bots, integrations and plugins. [Documentation](https://docs.botpress.com/integrations/sdk/overview/)
+- The [**CLI**](./packages/cli) lets you create, build and deploy projects from the command line. [Documentation](https://docs.botpress.com/integrations/sdk/cli-reference/)
+- The [**API Client**](./packages/client) provides type-safe access to the Botpress Cloud APIs. [Documentation](https://docs.botpress.com/api-reference/)
+- [**ZUI**](./packages/zui) is a fork of Zod 3 that lets you convert schemas to and from other formats, such as JSON Schema.
+
+It also contains AI libraries you can use in your bots or in standalone TypeScript applications:
+
+- [**Zai**](./packages/zai) uses LLMs to classify text, extract structured data and perform other AI tasks.
+- [**Vai**](./packages/vai) extends Vitest with LLM-based assertions for evaluating AI responses.
+- [**LLMz**](./packages/llmz) lets AI agents write and execute TypeScript to coordinate multiple tool calls. [Examples](./packages/llmz/examples)
 
 ## Contributing
 
 We love contributions from the community!
 
-We welcome pull requests and issues relevant for any code contained in this repository. See the [This Repository](#this-repository) section for more details.
+We welcome pull requests and issues related to any code in this repository.
 
 For bugs or features related to Botpress Cloud, you may create an issue on this repository, but keep in mind that you will get a faster response by talking to us on [Discord](https://discord.gg/botpress) instead!
 
 For any problem related to on-premise Botpress v12, please see the [Botpress v12 repository](https://github.com/botpress/v12).
 
-## Integrations
+### Local Development
 
-The [`/integrations`](./integrations) folder contains all our public and open-source integrations. We invite the community to contribute to our integrations or to publish their own to the [Botpress Hub](https://app.botpress.cloud/hub).
-
-### Integration Development
-
-To develop an integration, start by installing the [Botpress CLI](https://www.npmjs.com/package/@botpress/cli):
-
-```sh
-npm install -g @botpress/cli # for npm
-yarn global add @botpress/cli # for yarn
-pnpm install -g @botpress/cli # for pnpm
-```
-
-Then, in the directory of your choice, create a new integration:
-
-```sh
-bp init
-```
-
-This command will generate an integration from one of the proposed templates.
-
-_This step can be executed in any directory and git repository of your choice. You don't have to fork this repository to create an integration._
-
-You can then modify both the definition and implementation of your integration respectively located in the `integration.definition.ts` and `src/index.ts` files.
-
-For more information on how to develop an integration, please refer to the [Documentation](https://botpress.com/docs/for-developers/sdk/integration/getting-started).
-
-### Integration Deployment
-
-To try out your integration, you can deploy its current version to your workspace using the Botpress CLI:
-
-```sh
-bp deploy
-```
-
-This will deploy your integration's current version to your workspace and make it available to all your bots. If this version is already deployed, it will be updated. Otherwise, a new version will be created.
-
-By default, all integrations are private to the workspace they have been deployed in. When you are ready to share your version with the community, you can make it public by running:
-
-```sh
-bp deploy --visibility public
-```
-
-This will make your integration available to all Botpress users on the [Botpress Hub](https://app.botpress.cloud/hub). Once a version of your integration is public, it cannot be updated again.
-
-## Bots
-
-The [`/bots`](./bots) folder contains examples of bots "_as code_" made only using the client, the SDK and the CLI.
-
-**This is not the recommended way to build bots** and is in no way a replacement for the Botpress Studio.
-
-However it can be useful for experienced developers who want to build bots in a more programmatic way.
-
-It is also used internally by the Botpress team since the Studio and SDK both use the same underlying primitives.
-
-## Plugins
-
-Coming soon.
-
-## Devtools
-
-| **Package**                                                          | **Description**                                         | **Docs**                                                               | **Code**               |
-| -------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------- |
-| [`@botpress/cli`](https://www.npmjs.com/package/@botpress/cli)       | Build, Deploy and Manage Bots, Integrations and Plugins | [Docs](https://www.botpress.com/docs/for-developers/sdk/cli-reference) | [Code](./packages/cli) |
-| [`@botpress/client`](https://www.npmjs.com/package/@botpress/client) | Type-safe clients to consume the Botpress APIs          | [Docs](<>)                                                             | [Code](<>)             |
-| [`@botpress/sdk`](https://www.npmjs.com/package/@botpress/sdk)       | SDK used by to build integrations                       | [Docs](<>)                                                             | [Code](<>)             |
-
-## Local Development
-
-### Prerequisites
+#### Prerequisites
 
 The development environment requires the following tools to be installed:
 
@@ -117,11 +113,11 @@ The development environment requires the following tools to be installed:
 - [`node`](https://nodejs.org/en/): Node.js® is a JavaScript runtime built on Chrome's V8 JavaScript engine.
 - [`pnpm`](https://pnpm.io/): PNPM is a fast, disk space efficient package manager.
 
-#### Windows-specific prerequisites
+##### Windows-specific prerequisites
 
-- [Microsoft Visual C++ Redistributable for Visual Studio 2015-2022](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist#visual-studio-2015-2017-2019-and-2022)
+- [Microsoft Visual C++ v14 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-180#visual-c-v14-redistributable)
 
-### Building from sources
+#### Building from source
 
 ```sh
 # Clone the repository
@@ -142,4 +138,4 @@ pnpm run check
 
 All packages in this repository are open-source software and licensed under the [MIT License](LICENSE). By contributing in this repository, you agree to release your code under this license as well.
 
-Let's build the future of chatbot development together! 🤖🚀
+Let's build the future of customer support together! 🚀
