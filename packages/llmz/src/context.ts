@@ -9,6 +9,7 @@ import type { Example } from './example.js'
 import { Exit } from './exit.js'
 import { getValue, ValueOrGetter } from './getter.js'
 import { HookedArray } from './handlers.js'
+import { withoutTrailer } from './message-stream/response-parser.js'
 import type { Diagnostic } from './message-stream/types.js'
 import { ObjectInstance } from './objects.js'
 import { compactHistory } from './prompts/compact-history.js'
@@ -986,14 +987,19 @@ export class Context implements Serializable<Context.JSON> {
 
     const kept = history.filter((x) => x.role !== 'system')
     const lastIterationMessages = [systemMessage, ...(appendOnly ? compactHistory(kept) : kept)]
+    const lastReply: LLMzPrompts.Message = {
+      role: 'assistant',
+      content: wrapContent(withoutTrailer(lastIteration.llm?.output ?? ''), {
+        preserve: 'top',
+        flex: 4,
+        minTokens: 25,
+      }),
+    }
 
     if (lastIteration?.status.type === 'thinking_requested') {
       return withParts([
         ...lastIterationMessages,
-        {
-          role: 'assistant',
-          content: wrapContent(lastIteration.llm?.output ?? '', { preserve: 'top', flex: 4, minTokens: 25 }),
-        },
+        lastReply,
         await this.version.getThinkingMessage({
           isChatEnabled: parameters.components.length > 0,
           brief:
@@ -1025,10 +1031,7 @@ export class Context implements Serializable<Context.JSON> {
     if (lastIteration?.status.type === 'exit_error') {
       return withParts([
         ...lastIterationMessages,
-        {
-          role: 'assistant',
-          content: wrapContent(lastIteration.llm?.output ?? '', { preserve: 'top', flex: 4, minTokens: 25 }),
-        },
+        lastReply,
         await this.version.getInvalidCodeMessage({
           isChatEnabled: parameters.components.length > 0,
           code: lastIteration.next
@@ -1044,10 +1047,7 @@ export class Context implements Serializable<Context.JSON> {
     if (lastIteration?.status.type === 'invalid_code_error') {
       return withParts([
         ...lastIterationMessages,
-        {
-          role: 'assistant',
-          content: wrapContent(lastIteration.llm?.output ?? '', { preserve: 'top', flex: 4, minTokens: 25 }),
-        },
+        lastReply,
         await this.version.getInvalidCodeMessage({
           isChatEnabled: parameters.components.length > 0,
           code: lastIteration.code ?? '// No code generated',
@@ -1059,10 +1059,7 @@ export class Context implements Serializable<Context.JSON> {
     if (lastIteration?.status.type === 'execution_error') {
       return withParts([
         ...lastIterationMessages,
-        {
-          role: 'assistant',
-          content: wrapContent(lastIteration.llm?.output ?? '', { preserve: 'top', flex: 4, minTokens: 25 }),
-        },
+        lastReply,
         await this.version.getCodeExecutionErrorMessage({
           isChatEnabled: parameters.components.length > 0,
           variables: omit(lastIteration.variables, getSavedResultVariables(this.iterations)),
