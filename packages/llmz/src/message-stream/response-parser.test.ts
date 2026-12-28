@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PREAMBLE_LENGTH, MAX_TRAILER_LENGTH, ResponseParser } from './response-parser.js'
+import { MAX_PREAMBLE_LENGTH, MAX_TRAILER_LENGTH, ResponseParser, withoutTrailer } from './response-parser.js'
 import type { MessageStreamEvent } from './types.js'
 
 describe('response envelopes', () => {
@@ -207,5 +207,27 @@ describe('response envelopes', () => {
     parser.push('Sure, here it is\n■run\nreturn 42\n■end')
     parser.finish()
     expect(parser.valid).toBe(false)
+  })
+})
+
+describe('withoutTrailer', () => {
+  const envelope = '■start\n■send=message\nHello 👋\n■next=listen\n■end'
+
+  it.each([
+    ['a second response', `${envelope}\n${envelope}`, envelope],
+    ['a second response on the same line', `${envelope}■start\n■next=listen\n■end`, envelope],
+    ['more text than the parser reads', `${envelope}${'junk 👋 '.repeat(MAX_TRAILER_LENGTH)}`, envelope],
+    ['text after an envelope that follows a quoted ■end', `Finish with ■end\n${envelope}\nextra`, `Finish with ■end\n${envelope}`],
+  ])('drops %s', (_name, output, expected) => {
+    expect(withoutTrailer(output)).toBe(expected)
+  })
+
+  it.each([
+    ['a complete response', envelope],
+    ['a response whose ■end was consumed by the stop sequence', '■start\n■run\nreturn 1'],
+    ['a response without an envelope', 'Hello ■end there'],
+    ['an empty response', ''],
+  ])('keeps %s as is', (_name, output) => {
+    expect(withoutTrailer(output)).toBe(output)
   })
 })

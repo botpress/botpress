@@ -38,6 +38,11 @@ export class ResponseParser {
     return this._closed
   }
 
+  /** Text received after ■end. */
+  public get trailer(): string {
+    return this._trailer
+  }
+
   /** The model is writing junk past either boundary: stop reading the stream. */
   public get done(): boolean {
     if (this._closed) return this._trailer.length > MAX_TRAILER_LENGTH
@@ -207,4 +212,11 @@ export class ResponseParser {
   private _fail(message: string): void {
     this._failure = { code: 'invalid-envelope', message }
   }
+}
+
+/** Removes what a model wrote after ■end: it was never sent or run, so the model must not read it back as said. */
+export const withoutTrailer = (output: string): string => {
+  const parser = new ResponseParser()
+  parser.push(output)
+  return output.slice(0, output.length - parser.trailer.length)
 }

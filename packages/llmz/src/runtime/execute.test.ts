@@ -295,6 +295,53 @@ describe('message-stream protocol execution', () => {
       ])
     })
 
+    test.each(modes)('%s never shows the model what it wrote after ■end as already said', async (mode) => {
+      const accepted = '■start\n■send=message\nChecking.\n■run\nreturn await lookup()\n■end'
+      const raw = `${accepted}\n■start\n■send=message\nYour order shipped.\n■next=listen\n■end`
+      const reply = '■start\n■send=message\nIt shipped today.\n■next=listen\n■end'
+      const { chat, messages } = makeChat()
+      const client =
+        mode === 'nonstreaming'
+          ? new ScriptedNonStreamingCognitive([raw, reply])
+          : mode === 'restart'
+            ? new ScriptedRestartStreamingCognitive(['■start\n■send=message\nAbandoned', raw], undefined, 1)
+            : new ScriptedStreamingCognitive(
+                [raw, reply],
+                undefined,
+                mode === 'whole' ? 100_000 : mode === 'characters' ? 1 : 7
+              )
+      const result = await executeContext({
+        client,
+        chat,
+        tools: [new Tool({ name: 'lookup', handler: async () => 'shipped today' })],
+        options: { loop: 2, midStreamFallback: mode === 'fallback' || mode === 'restart' },
+      })
+      const assistant = result.iterations[1]!.messages.filter((message) => message.role === 'assistant')
+      expect(assistant.map((message) => message.content)).toEqual([accepted])
+      expect(JSON.stringify(result.iterations[1]!.messages)).not.toContain('Your order shipped.')
+      expect(result.iterations[0]!.llm?.output).toBe(raw)
+      expect(messages[0]?.text).toBe('Checking.')
+    })
+
+    test.each([
+      ['an execution error', '■run\nthrow new Error("lookup failed")'],
+      ['invalid code', '■run\nconst = 1'],
+      ['an invalid exit', '■next=unknown'],
+    ])('drops what the model wrote after ■end from the history after %s', async (_name, block) => {
+      const accepted = `■start\n${block}\n■end`
+      const { chat } = makeChat()
+      const result = await executeContext({
+        client: new ScriptedStreamingCognitive([
+          `${accepted}\n■start\n■send=message\nYour order shipped.\n■next=listen\n■end`,
+          '■start\n■send=message\nSorry.\n■next=listen\n■end',
+        ]),
+        chat,
+        options: { loop: 2 },
+      })
+      const assistant = result.iterations[1]!.messages.filter((message) => message.role === 'assistant')
+      expect(assistant.map((message) => message.content)).toEqual([accepted])
+    })
+
     test.each(['nonstreaming', 'whole', 'characters', 'chunks'] as const)(
       '%s rejects incomplete blocks cut by a reserved inline end marker before any tool execution',
       async (mode) => {
