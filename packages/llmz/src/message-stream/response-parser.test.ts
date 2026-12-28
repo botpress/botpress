@@ -217,7 +217,11 @@ describe('withoutTrailer', () => {
     ['a second response', `${envelope}\n${envelope}`, envelope],
     ['a second response on the same line', `${envelope}■start\n■next=listen\n■end`, envelope],
     ['more text than the parser reads', `${envelope}${'junk 👋 '.repeat(MAX_TRAILER_LENGTH)}`, envelope],
-    ['text after an envelope that follows a quoted ■end', `Finish with ■end\n${envelope}\nextra`, `Finish with ■end\n${envelope}`],
+    [
+      'text after an envelope that follows a quoted ■end',
+      `Finish with ■end\n${envelope}\nextra`,
+      `Finish with ■end\n${envelope}`,
+    ],
   ])('drops %s', (_name, output, expected) => {
     expect(withoutTrailer(output)).toBe(expected)
   })
