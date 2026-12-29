@@ -4,7 +4,7 @@
 # docker build -f integrations/chat/Dockerfile -t botpress-chat .
 
 # Run with this command:
-# docker run -it -e SECRET_SIGNAL_URL=https://chat.botpress.dev botpress-chat
+# docker run -it -e BP_SIGNING_SECRETS=secret -e SECRET_SIGNAL_URL=https://chat.botpress.dev botpress-chat
 
 ARG NODE_VERSION=22.24.0
 ARG PNPM_VERSION=10.29.3
