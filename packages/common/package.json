@@ -9,7 +9,7 @@
   "dependencies": {
     "@botpress/client": "workspace:*",
     "@botpress/sdk": "workspace:*",
-    "@bpinternal/signature-verification": "^0.3.0",
+    "@bpinternal/signature-verification": "^0.4.0",
     "dedent": "^1.6.0",
     "marked": "^15.0.1",
     "openai": "^6.9.0",
