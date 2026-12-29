@@ -158,7 +158,9 @@ export class DevCommand extends ProjectCommand<DevCommandDefinition> {
     await supervisor.start()
 
     await this._runBuild(watchEnabled)
-    worker = await this._spawnWorker(env, port)
+
+    const signingSecret = await this._issueSigningSecret({ api, externalUrl: httpTunnelUrl })
+    worker = await this._spawnWorker({ ...env, BP_SIGNING_SECRETS: signingSecret }, port)
 
     try {
       await this._deploy(api, httpTunnelUrl)
@@ -343,28 +345,140 @@ export class DevCommand extends ProjectCommand<DevCommandDefinition> {
     }
   }
 
+  private async _issueSigningSecret({
+    api,
+    externalUrl,
+  }: {
+    api: apiUtils.ApiClient
+    externalUrl: string
+  }): Promise<string> {
+    if (this._initialDef?.type === 'integration') {
+      const name = this._deployedIntegrationName ?? this._initialDef.definition.name
+      const { version } = this._initialDef.definition
+
+      return await this._issueIntegrationSigningSecret({ api, externalUrl, name, version })
+    }
+
+    if (this._initialDef?.type === 'bot') {
+      return await this._issueBotSigningSecret({ api, externalUrl })
+    }
+
+    throw new errors.UnsupportedProjectType()
+  }
+
+  private async _issueIntegrationSigningSecret({
+    api,
+    externalUrl,
+    name,
+    version,
+  }: {
+    api: apiUtils.ApiClient
+    externalUrl: string
+    name: string
+    version: string
+  }): Promise<string> {
+    const existingIntegration = await this._findDevIntegration(api)
+
+    if (existingIntegration) {
+      const { newSigningSecret } = await api.client
+        .rotateIntegrationSigningSecrets({ id: existingIntegration.id })
+        .catch((thrown: unknown) => {
+          throw errors.BotpressCLIError.wrap(thrown, `Could not issue a signing secret for dev integration "${name}"`)
+        })
+
+      return newSigningSecret
+    }
+
+    const { integration } = await api.client
+      .createIntegration({ dev: true, name, version, url: externalUrl })
+      .catch((thrown: unknown) => {
+        throw errors.BotpressCLIError.wrap(thrown, `Could not create dev integration "${name}"`)
+      })
+
+    await this.projectCache.set('devId', integration.id)
+
+    return integration.signingSecret
+  }
+
+  private async _issueBotSigningSecret({
+    api,
+    externalUrl,
+  }: {
+    api: apiUtils.ApiClient
+    externalUrl: string
+  }): Promise<string> {
+    const existingBot = await this._findDevBot(api)
+
+    if (existingBot) {
+      const { newSigningSecret } = await api.client
+        .rotateBotSigningSecrets({ id: existingBot.id })
+        .catch((thrown: unknown) => {
+          throw errors.BotpressCLIError.wrap(thrown, 'Could not issue a signing secret for the dev bot')
+        })
+
+      return newSigningSecret
+    }
+
+    const line = this.logger.line()
+    line.started('Creating dev bot...')
+
+    const { bot } = await api.client.createBot({ dev: true, url: externalUrl }).catch((thrown: unknown) => {
+      throw errors.BotpressCLIError.wrap(thrown, 'Could not create dev bot')
+    })
+
+    line.log('Dev Bot created')
+    line.commit()
+
+    await this.projectCache.set('devId', bot.id)
+
+    return bot.signingSecret
+  }
+
+  private async _findDevIntegration(api: apiUtils.ApiClient): Promise<client.Integration | undefined> {
+    const devId = await this.projectCache.get('devId')
+
+    if (!devId) {
+      return undefined
+    }
+
+    const { integration } = await api.client.getIntegration({ id: devId }).catch((thrown: unknown) => {
+      const err = errors.BotpressCLIError.wrap(thrown, `Could not find existing dev integration with id "${devId}"`)
+      this.logger.warn(err.message)
+      this.logger.debug(errors.BotpressCLIError.fullStack(err))
+
+      return { integration: undefined }
+    })
+
+    return integration?.dev ? integration : undefined
+  }
+
+  private async _findDevBot(api: apiUtils.ApiClient): Promise<client.Bot | undefined> {
+    const devId = await this.projectCache.get('devId')
+
+    if (!devId) {
+      return undefined
+    }
+
+    const { bot } = await api.client.getBot({ id: devId }).catch((thrown: unknown) => {
+      const err = errors.BotpressCLIError.wrap(thrown, `Could not find existing dev bot with id "${devId}"`)
+      this.logger.warn(err.message)
+      this.logger.debug(errors.BotpressCLIError.fullStack(err))
+
+      return { bot: undefined }
+    })
+
+    return bot?.dev ? bot : undefined
+  }
+
   private async _deployDevIntegration(
     api: apiUtils.ApiClient,
     externalUrl: string,
     integrationDef: sdk.IntegrationDefinition
   ): Promise<void> {
-    const devId = await this.projectCache.get('devId')
+    const integration = await this._findDevIntegration(api)
 
-    let integration: client.Integration | undefined = undefined
-
-    if (devId) {
-      const resp = await api.client.getIntegration({ id: devId }).catch(async (thrown) => {
-        const err = errors.BotpressCLIError.wrap(thrown, `Could not find existing dev integration with id "${devId}"`)
-        this.logger.warn(err.message)
-        this.logger.debug(errors.BotpressCLIError.fullStack(err))
-        return { integration: undefined }
-      })
-
-      if (resp.integration?.dev) {
-        integration = resp.integration
-      } else {
-        await this.projectCache.rm('devId')
-      }
+    if (!integration) {
+      throw new errors.BotpressCLIError('The dev integration could not be found. Please restart bp dev.')
     }
 
     const line = this.logger.line()
@@ -376,65 +490,24 @@ export class DevCommand extends ProjectCommand<DevCommandDefinition> {
       url: externalUrl,
     }
 
-    if (integration) {
-      const updateIntegrationBody = apiUtils.prepareUpdateIntegrationBody(
-        { ...createIntegrationBody, id: integration.id },
-        integration
-      )
+    const updateIntegrationBody = apiUtils.prepareUpdateIntegrationBody(
+      { ...createIntegrationBody, id: integration.id },
+      integration
+    )
 
-      const resp = await api.client.updateIntegration(updateIntegrationBody).catch((thrown) => {
-        throw errors.BotpressCLIError.wrap(thrown, `Could not update dev integration "${integrationDef.name}"`)
-      })
-      integration = resp.integration
-    } else {
-      const resp = await api.client.createIntegration({ ...createIntegrationBody, dev: true }).catch((thrown) => {
-        throw errors.BotpressCLIError.wrap(thrown, `Could not deploy dev integration "${integrationDef.name}"`)
-      })
-      integration = resp.integration
-    }
+    await api.client.updateIntegration(updateIntegrationBody).catch((thrown) => {
+      throw errors.BotpressCLIError.wrap(thrown, `Could not update dev integration "${integrationDef.name}"`)
+    })
 
     line.success(`Dev Integration deployed with id "${integration.id}" at "${externalUrl}"`)
     line.commit()
-
-    await this.projectCache.set('devId', integration.id)
   }
 
   private async _deployDevBot(api: apiUtils.ApiClient, externalUrl: string, botDef: sdk.BotDefinition): Promise<void> {
-    const devId = await this.projectCache.get('devId')
-
-    let bot: client.Bot | undefined = undefined
-
-    if (devId) {
-      const resp = await api.client.getBot({ id: devId }).catch(async (thrown) => {
-        const err = errors.BotpressCLIError.wrap(thrown, `Could not find existing dev bot with id "${devId}"`)
-        this.logger.warn(err.message)
-        this.logger.debug(errors.BotpressCLIError.fullStack(err))
-        return { bot: undefined }
-      })
-
-      if (resp.bot?.dev) {
-        bot = resp.bot
-      } else {
-        await this.projectCache.rm('devId')
-      }
-    }
+    const bot = await this._findDevBot(api)
 
     if (!bot) {
-      const createLine = this.logger.line()
-      createLine.started('Creating dev bot...')
-      const resp = await api.client
-        .createBot({
-          dev: true,
-          url: externalUrl,
-        })
-        .catch((thrown) => {
-          throw errors.BotpressCLIError.wrap(thrown, 'Could not deploy dev bot')
-        })
-
-      bot = resp.bot
-      createLine.log('Dev Bot created')
-      createLine.commit()
-      await this.projectCache.set('devId', bot.id)
+      throw new errors.BotpressCLIError('The dev bot could not be found. Please restart bp dev.')
     }
 
     const updateBotBody = apiUtils.prepareUpdateBotBody(
