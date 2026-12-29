@@ -30,7 +30,7 @@
     "@types/ms": "^0.7.34",
     "@types/node": "^22.16.4",
     "@types/tmp": "^0.2.3",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1",
     "local-ref-resolver": "^0.2.0",
     "lodash-es": "^4.18.1",
