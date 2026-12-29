@@ -2,13 +2,18 @@ name: Deploy All DAB-Configured Integrations Production
 
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_DEPLOYS_PRIVATE_KEY:
+        required: true
 
 permissions:
   id-token: write
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  # github.workflow is the caller's name under workflow_call, so use a fixed group for both triggers
+  group: deploy-dab-configured-integrations-production
   cancel-in-progress: false
 
 env:
