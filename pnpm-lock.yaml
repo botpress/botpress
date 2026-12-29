@@ -2762,7 +2762,7 @@ importers:
         specifier: 2.15.0
         version: link:../client
       '@botpress/sdk':
-        specifier: 7.2.16
+        specifier: 7.2.17
         version: link:../sdk
       '@bpinternal/const':
         specifier: ^0.1.0
@@ -2886,7 +2886,7 @@ importers:
         specifier: 2.15.0
         version: link:../../../client
       '@botpress/sdk':
-        specifier: 7.2.16
+        specifier: 7.2.17
         version: link:../../../sdk
     devDependencies:
       '@types/node':
@@ -2902,7 +2902,7 @@ importers:
         specifier: 2.15.0
         version: link:../../../client
       '@botpress/sdk':
-        specifier: 7.2.16
+        specifier: 7.2.17
         version: link:../../../sdk
     devDependencies:
       '@types/node':
@@ -2915,7 +2915,7 @@ importers:
   packages/cli/templates/empty-plugin:
     dependencies:
       '@botpress/sdk':
-        specifier: 7.2.16
+        specifier: 7.2.17
         version: link:../../../sdk
     devDependencies:
       '@types/node':
@@ -2931,7 +2931,7 @@ importers:
         specifier: 2.15.0
         version: link:../../../client
       '@botpress/sdk':
-        specifier: 7.2.16
+        specifier: 7.2.17
         version: link:../../../sdk
     devDependencies:
       '@types/node':
@@ -2947,7 +2947,7 @@ importers:
         specifier: 2.15.0
         version: link:../../../client
       '@botpress/sdk':
-        specifier: 7.2.16
+        specifier: 7.2.17
         version: link:../../../sdk
       axios:
         specifier: ^1.22.0

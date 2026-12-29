@@ -129,7 +129,8 @@ async function readBody(incoming: http.IncomingMessage) {
 
     let body = ''
 
-    incoming.on('data', (chunk) => (body += chunk.toString()))
+    incoming.setEncoding('utf8')
+    incoming.on('data', (chunk: string) => (body += chunk))
     incoming.on('error', (e) => reject(e))
     incoming.on('end', () => resolve(body))
   })
