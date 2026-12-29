@@ -1,6 +1,6 @@
 {
   "name": "@botpress/sdk",
-  "version": "7.2.16",
+  "version": "7.2.17",
   "description": "Botpress SDK",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
