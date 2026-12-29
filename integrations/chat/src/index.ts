@@ -1,4 +1,5 @@
 import * as dynamodb from '@aws-sdk/client-dynamodb'
+import { requireSignedRequests } from '@botpress/common/src/signed-requests'
 import { mapBotpressMessageToChat } from './api/message-payload'
 import { makeApiUtils } from './api-utils'
 import { AuthKeyHandler } from './auth-key'
@@ -173,7 +174,7 @@ class IntegrationWithMetrics extends bp.Integration {
   public startMetricsServer = startMetricsServer
 }
 
-export default new IntegrationWithMetrics({
+const integration = new IntegrationWithMetrics({
   register: async () => {},
   unregister: async () => {},
   __advanced: {
@@ -247,3 +248,5 @@ export default new IntegrationWithMetrics({
     return res
   },
 })
+
+export default requireSignedRequests(integration)

@@ -1,4 +1,4 @@
-import { posthogHelper } from '@botpress/common'
+import { posthogHelper, requireSignedRequests } from '@botpress/common'
 import { INTEGRATION_NAME, INTEGRATION_VERSION } from 'integration.definition'
 import actions from './actions'
 import channels from './channels'
@@ -14,7 +14,7 @@ const integrationConfig: bp.IntegrationProps = {
   handler,
 }
 
-export default posthogHelper.wrapIntegration(
+const integration = posthogHelper.wrapIntegration(
   {
     integrationName: INTEGRATION_NAME,
     key: bp.secrets.POSTHOG_KEY,
@@ -23,3 +23,5 @@ export default posthogHelper.wrapIntegration(
   },
   integrationConfig
 )
+
+export default requireSignedRequests(integration)

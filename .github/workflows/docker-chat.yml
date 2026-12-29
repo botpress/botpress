@@ -43,6 +43,7 @@ jobs:
             --name chat-test \
             -p 8081:8081 \
             -e SECRET_SIGNAL_URL=https://chat.botpress.dev \
+            -e BP_SIGNING_SECRETS=test-signing-secret \
             chat-integration:test
 
       - name: Wait for container to be ready
@@ -79,6 +80,14 @@ jobs:
           done
           echo "::error::Health check failed after 15 attempts"
           exit 1
+
+      - name: Check that an unsigned request is refused
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://localhost:8081/)
+          if [ "$status" != "401" ]; then
+            echo "::error::Expected status 401 for an unsigned request, received $status"
+            exit 1
+          fi
 
       - name: Show container logs on failure
         if: failure()
