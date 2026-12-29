@@ -14,6 +14,10 @@ export default new IntegrationDefinition({
   name: 'slack',
   title: 'Slack',
   description: 'Automate interactions with your team.',
+  // WARNING: publishing this integration under another version number, even a
+  //          minor or patch one, creates a new signing secret. The container
+  //          answers 401 to every request for the new version until that
+  //          secret is added to BP_SIGNING_SECRETS.
   version: '5.1.1',
   icon: 'icon.svg',
   readme: 'hub.md',

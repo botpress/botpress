@@ -163,6 +163,10 @@ const defaultBotPhoneNumberId = {
 }
 
 export const INTEGRATION_NAME = 'whatsapp'
+// WARNING: publishing this integration under another version number, even a
+//          minor or patch one, creates a new signing secret. The container
+//          answers 401 to every request for the new version until that
+//          secret is added to BP_SIGNING_SECRETS.
 export const INTEGRATION_VERSION = '4.18.5'
 export default new IntegrationDefinition({
   name: INTEGRATION_NAME,

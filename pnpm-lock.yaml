@@ -728,6 +728,9 @@ importers:
       '@botpress/cli':
         specifier: workspace:*
         version: link:../../packages/cli
+      '@botpress/common':
+        specifier: workspace:*
+        version: link:../../packages/common
       '@types/json-schema':
         specifier: ^7.0.12
         version: 7.0.12
@@ -3039,6 +3042,9 @@ importers:
       '@botpress/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@bpinternal/signature-verification':
+        specifier: ^0.3.0
+        version: 0.3.0
       dedent:
         specifier: ^1.6.0
         version: 1.6.0
@@ -4053,6 +4059,10 @@ packages:
     resolution: {integrity: sha512-gXzkw2nByc/mFGlEnfi6lpBPuXU/uKBDQ1oQ0ipsDGngztfteyEwt5BUt746QlqH26k5KU36TbnEhqE089U3hg==}
     engines: {node: '>=16.0.0', pnpm: 8.6.2}
     hasBin: true
+
+  '@bpinternal/signature-verification@0.3.0':
+    resolution: {integrity: sha512-F7/oVpFFt9CckKnqFitCQaCq8FSzPeBnSHafU1yEx7MJZUDM+XDMsLKBFDCJAXdV58Zng30IChyPkqnwv7RxVQ==}
+    engines: {node: '>=19.0.0', pnpm: 10.28.2}
 
   '@bpinternal/slackdown@0.1.0':
     resolution: {integrity: sha512-Gz6xR/BQcfbpxiors8W94JmEl+eoNI7kRncNbduTaSD7saIqGnYokwoVqZw4FzSUSLgpiXCQCnUnoQsc+Yt63Q==}
@@ -13275,6 +13285,8 @@ snapshots:
       '@bpinternal/yargs-extra': 0.0.20
       cross-spawn: 7.1.2
       retry: 0.13.1
+
+  '@bpinternal/signature-verification@0.3.0': {}
 
   '@bpinternal/slackdown@0.1.0':
     dependencies:

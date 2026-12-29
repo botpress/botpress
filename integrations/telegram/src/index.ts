@@ -1,4 +1,5 @@
 import { isOAuthWizardUrl } from '@botpress/common/src/oauth-wizard'
+import { requireSignedRequests } from '@botpress/common/src/signed-requests'
 import { reporting } from '@botpress/sdk-addons'
 import { ok } from 'assert/strict'
 import { Telegraf } from 'telegraf'
@@ -241,4 +242,4 @@ const integration = new bp.Integration({
   },
 })
 
-export default reporting.wrapIntegration(integration)
+export default requireSignedRequests(reporting.wrapIntegration(integration))

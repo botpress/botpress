@@ -8,6 +8,10 @@ import { actions } from './definitions/actions'
 import { messages } from './definitions/channels/channel/messages'
 
 export const INTEGRATION_NAME = 'messenger'
+// WARNING: publishing this integration under another version number, even a
+//          minor or patch one, creates a new signing secret. The container
+//          answers 401 to every request for the new version until that
+//          secret is added to BP_SIGNING_SECRETS.
 export const INTEGRATION_VERSION = '5.1.13'
 
 const commonConfigSchema = z.object({

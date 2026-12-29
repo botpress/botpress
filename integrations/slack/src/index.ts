@@ -1,3 +1,4 @@
+import { requireSignedRequests } from '@botpress/common/src/signed-requests'
 import { reporting } from '@botpress/sdk-addons'
 
 import actions from './actions'
@@ -14,4 +15,4 @@ const integration = new bp.Integration({
   handler,
 })
 
-export default reporting.wrapIntegration(integration)
+export default requireSignedRequests(reporting.wrapIntegration(integration))

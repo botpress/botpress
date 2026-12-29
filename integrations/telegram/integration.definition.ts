@@ -4,6 +4,10 @@ import { telegramMessageChannels } from './definitions/channels'
 
 export default new IntegrationDefinition({
   name: 'telegram',
+  // WARNING: publishing this integration under another version number, even a
+  //          minor or patch one, creates a new signing secret. The container
+  //          answers 401 to every request for the new version until that
+  //          secret is added to BP_SIGNING_SECRETS.
   version: '1.0.11',
   title: 'Telegram',
   description: 'Engage with your audience in real-time.',
