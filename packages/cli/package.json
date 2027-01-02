@@ -67,7 +67,7 @@
     "@types/tmp": "^0.2.3",
     "@types/uuid": "^9.0.1",
     "find-process": "^2.0.0",
-    "glob": "^9.3.5",
+    "glob": "^15.0.14",
     "tmp": "^0.2.7"
   },
   "engines": {
